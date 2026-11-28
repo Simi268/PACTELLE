@@ -170,7 +170,24 @@ class Supervisor:
 
                 step_status = ExecutionStatus.COMPLETED
                 if agent_name == AgentName.VERIFICATION:
+                    previous_decision = state.gate_decisions.get("evidence_verification", {})
                     decision = evaluate_verification_gate(state)
+                    if decision["passed"]:
+                        # Clear only questions created by the prior verification
+                        # gate; retain unresolved questions from other agents.
+                        previous_reasons = set(previous_decision.get("reasons", []))
+                        if previous_reasons:
+                            state.unresolved_questions = [
+                                question for question in state.unresolved_questions
+                                if question not in previous_reasons
+                            ]
+                        state.human_review_required = (
+                            bool(state.unresolved_questions)
+                            or any(
+                                result.human_review_required
+                                for result in state.results.values()
+                            )
+                        )
                     state.gate_decisions["evidence_verification"] = decision
                     if not decision["passed"]:
                         state.human_review_required = True
