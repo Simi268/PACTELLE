@@ -239,6 +239,8 @@ def mark_execution_terminal(
     row.status = state.status.value
     row.state_snapshot = state.model_dump(mode="json")
     row.completed_at = state.completed_at or _now()
+    if state.status == ExecutionStatus.FAILED and state.errors:
+        row.failure_code = state.errors[-1].code
     row.version += 1
     row.updated_at = _now()
     db.commit()

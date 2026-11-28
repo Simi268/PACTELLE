@@ -29,6 +29,7 @@ from app.services.agent_execution_service import (
 )
 from app.services.review_request_service import create_review_request
 from app.services.agent_execution_observability import record_execution_event
+from app.services.execution_intelligence_service import classify_failure
 
 
 AgentHandler = Callable[[AgentState], AgentResult]
@@ -192,6 +193,21 @@ class Supervisor:
                     state.current_agent = None
                     state.completed_at = datetime.now(timezone.utc)
                     write_trace()
+                    if state.status == ExecutionStatus.FAILED:
+                        latest_error = result.error
+                        failure_code = latest_error.code if latest_error else "AGENT_FAILED"
+                        failure_message = latest_error.message if latest_error else "Agent returned failed status."
+                        record_execution_event(
+                            db, organization_id=state.organization_id,
+                            execution_id=state.execution_id, event_type="execution_failed",
+                            agent_name=agent_name.value, status=ExecutionStatus.FAILED.value,
+                            message="Agent execution failed; diagnostic metadata recorded.",
+                            details={
+                                "failure_code": failure_code,
+                                "failure_category": classify_failure(failure_code, failure_message),
+                                "retryable_hint": bool(latest_error.retryable) if latest_error else False,
+                            },
+                        )
                     row = mark_execution_terminal(
                         db, organization_id=state.organization_id,
                         execution_id=state.execution_id, state=state,
@@ -290,6 +306,18 @@ class Supervisor:
                 error_code = error.code
                 step_status = ExecutionStatus.FAILED
                 write_trace()
+                record_execution_event(
+                    db, organization_id=state.organization_id,
+                    execution_id=state.execution_id, event_type="execution_failed",
+                    agent_name=agent_name.value, status=ExecutionStatus.FAILED.value,
+                    message="Agent handler raised an exception; diagnostic metadata recorded.",
+                    details={
+                        "failure_code": error.code,
+                        "failure_category": classify_failure(error.code, error.message),
+                        "retryable_hint": False,
+                        "exception_type": type(exc).__name__,
+                    },
+                )
                 mark_execution_terminal(
                     db, organization_id=state.organization_id,
                     execution_id=state.execution_id, state=state,

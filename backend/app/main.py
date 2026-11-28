@@ -17,6 +17,8 @@ from app.api.v1.portfolio_intelligence import router as portfolio_intelligence_r
 from app.api.v1.portfolio_actions import router as portfolio_actions_router
 from app.api.v1.portfolio_obligations import router as portfolio_obligations_router
 from app.api.v1.reviews import router as reviews_router
+from app.api.v1.executions import router as executions_router
+from app.mcp.server import router as mcp_router
 from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(
     title="PACTELLE API",
@@ -48,6 +50,8 @@ app.include_router(portfolio_intelligence_router, prefix="/api/v1")
 app.include_router(portfolio_actions_router, prefix="/api/v1")
 app.include_router(portfolio_obligations_router, prefix="/api/v1")
 app.include_router(reviews_router, prefix="/api/v1")
+app.include_router(executions_router, prefix="/api/v1")
+app.include_router(mcp_router)
 
 
 @app.get("/")
