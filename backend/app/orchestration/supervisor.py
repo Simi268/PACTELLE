@@ -28,6 +28,7 @@ from app.services.agent_execution_service import (
     suspend_for_review,
 )
 from app.services.review_request_service import create_review_request
+from app.services.agent_execution_observability import record_execution_event
 
 
 AgentHandler = Callable[[AgentState], AgentResult]
@@ -77,6 +78,14 @@ class Supervisor:
             checkpoint_agent=self._agent_name_at(0),
             expected_version=row.version,
         )
+        record_execution_event(
+            db, organization_id=task.organization_id,
+            execution_id=task.execution_id, event_type="execution_started",
+            status=ExecutionStatus.RUNNING.value,
+            message="Persisted agent execution started.",
+            details={"task_type": task.task_type, "agent_count": len(self.handlers)},
+        )
+        db.commit()
         return self._continue_persisted(
             db, row, state, start_index=0, requested_by_user_id=requester_id,
             assigned_to_user_id=assigned_to_user_id,
@@ -105,6 +114,13 @@ class Supervisor:
         requester_id = row.requested_by_user_id
         if requester_id is None:
             raise ValueError("Execution has no requester available for review audit.")
+        record_execution_event(
+            db, organization_id=organization_id, execution_id=execution_id,
+            event_type="execution_resumed", status=ExecutionStatus.RUNNING.value,
+            message="Approved execution resumed from its saved checkpoint.",
+            details={"resume_count": row.resume_count, "next_agent_index": row.next_agent_index},
+        )
+        db.commit()
         return self._continue_persisted(
             db, row, state, start_index=row.next_agent_index,
             requested_by_user_id=requester_id,
@@ -134,8 +150,25 @@ class Supervisor:
                     duration_ms=max(0.0, (perf_counter() - clock_started) * 1000),
                     error_code=error_code,
                 ))
+                record_execution_event(
+                    db, organization_id=state.organization_id,
+                    execution_id=state.execution_id, event_type="agent_finished",
+                    agent_name=agent_name.value, status=step_status.value,
+                    message=f"{agent_name.value} agent finished with status {step_status.value}.",
+                    details={
+                        "duration_ms": max(0.0, (perf_counter() - clock_started) * 1000),
+                        "error_code": error_code,
+                    },
+                )
                 trace_written = True
             try:
+                record_execution_event(
+                    db, organization_id=state.organization_id,
+                    execution_id=state.execution_id, event_type="agent_started",
+                    agent_name=agent_name.value, status=ExecutionStatus.RUNNING.value,
+                    message=f"{agent_name.value} agent started.",
+                    details={"agent_index": index},
+                )
                 result = handler(state)
                 if not isinstance(result, AgentResult):
                     raise TypeError(f"Handler {agent_name.value} must return AgentResult.")
@@ -211,6 +244,14 @@ class Supervisor:
                             proposed_interpretation="Review the cited evidence and resolve the verification issues. Approval does not bypass re-verification.",
                             assigned_to_user_id=assigned_to_user_id,
                         )
+                        record_execution_event(
+                            db, organization_id=state.organization_id,
+                            execution_id=state.execution_id, event_type="review_required",
+                            agent_name=agent_name.value,
+                            status=ExecutionStatus.REVIEW_REQUIRED.value,
+                            message="Execution paused because evidence verification requires human review.",
+                            details={"review_request_id": str(review.id), "reasons": decision["reasons"]},
+                        )
                         suspend_for_review(
                             db,
                             organization_id=state.organization_id,
@@ -259,6 +300,13 @@ class Supervisor:
         state.current_agent = None
         state.status = ExecutionStatus.COMPLETED
         state.completed_at = datetime.now(timezone.utc)
+        record_execution_event(
+            db, organization_id=state.organization_id,
+            execution_id=state.execution_id, event_type="execution_completed",
+            status=ExecutionStatus.COMPLETED.value,
+            message="All registered agents completed successfully.",
+            details={"agents_executed": len(state.execution_trace)},
+        )
         mark_execution_terminal(
             db, organization_id=state.organization_id,
             execution_id=state.execution_id, state=state,
