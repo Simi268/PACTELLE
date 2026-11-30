@@ -118,6 +118,7 @@ def test_start_processing_assigns_and_schedules_attempt_token(
         document.id,
         attempt_id,
         organization_id,
+        owner.id,
     )
 
     db_session.expire_all()

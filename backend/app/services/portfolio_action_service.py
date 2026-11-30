@@ -51,6 +51,26 @@ def _require_member(db: Session, organization_id: UUID, user_id: UUID) -> None:
         )
 
 
+def ensure_finding_in_organization(
+    db: Session, organization_id: UUID, finding_id: UUID
+) -> PortfolioRiskFinding:
+    """Confirm a finding belongs to the requested organization before agent execution.
+
+    This preflight intentionally does not acquire a row lock: the recommendation
+    agent uses its own short-lived session, and holding a lock across that work
+    could unnecessarily block concurrent portfolio operations.
+    """
+    finding = db.scalar(
+        select(PortfolioRiskFinding).where(
+            PortfolioRiskFinding.id == finding_id,
+            PortfolioRiskFinding.organization_id == organization_id,
+        )
+    )
+    if finding is None:
+        raise PortfolioActionNotFoundError("Portfolio finding not found.")
+    return finding
+
+
 def _get_finding(
     db: Session, organization_id: UUID, finding_id: UUID
 ) -> PortfolioRiskFinding:
@@ -167,14 +187,60 @@ def generate_actions_for_finding(
     finding_id: UUID,
     actor_user_id: UUID,
     *,
+    recommendations: list[dict] | None = None,
     commit: bool = False,
 ) -> dict:
-    """Create missing recommendation proposals; never duplicates active same-title actions."""
+    """Persist validated recommendations, deduplicating active same-title actions.
+
+    When ``recommendations`` is supplied, those exact agent-produced values are
+    persisted. The optional fallback preserves compatibility for existing
+    internal callers that still use the deterministic recommender directly.
+    """
     try:
         with db.begin_nested():
             _require_member(db, organization_id, actor_user_id)
             finding = _get_finding(db, organization_id, finding_id)
-            recommendations = recommend_actions(finding)
+            if recommendations is None:
+                recommendations = recommend_actions(finding)
+            if not isinstance(recommendations, list):
+                raise PortfolioActionValidationError(
+                    "Recommendations must be provided as a list."
+                )
+
+            required_fields = {
+                "title", "description", "rationale", "priority", "due_days",
+                "requires_human_review", "legal_conclusion",
+            }
+            for item in recommendations:
+                if not isinstance(item, dict) or not required_fields.issubset(item):
+                    raise PortfolioActionValidationError(
+                        "A recommendation is missing required fields."
+                    )
+                if (
+                    not isinstance(item["title"], str) or not item["title"].strip()
+                    or not isinstance(item["description"], str) or not item["description"].strip()
+                    or not isinstance(item["rationale"], str) or not item["rationale"].strip()
+                ):
+                    raise PortfolioActionValidationError(
+                        "Recommendation title, description and rationale are required."
+                    )
+                if item["priority"] not in VALID_PRIORITIES:
+                    raise PortfolioActionValidationError(
+                        "Recommendation has an invalid priority."
+                    )
+                if (
+                    isinstance(item["due_days"], bool)
+                    or not isinstance(item["due_days"], int)
+                    or item["due_days"] < 0
+                ):
+                    raise PortfolioActionValidationError(
+                        "Recommendation due_days must be a non-negative integer."
+                    )
+                if item["requires_human_review"] is not True or item["legal_conclusion"] is not False:
+                    raise PortfolioActionValidationError(
+                        "Recommendations must require human review and cannot establish legal conclusions."
+                    )
+
             created = []
             existing = []
 

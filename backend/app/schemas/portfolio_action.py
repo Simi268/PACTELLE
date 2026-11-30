@@ -83,6 +83,8 @@ class PortfolioActionListResponse(BaseModel):
 class PortfolioActionRecommendationResponse(BaseModel):
     organization_id: UUID
     finding_id: UUID
+    agent_execution_id: UUID | None = None
+    agent_execution_status: str | None = None
     created_count: int
     existing_count: int
     actions: list[PortfolioActionResponse]

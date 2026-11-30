@@ -16,10 +16,12 @@ from app.schemas.portfolio_action import (
     PortfolioActionListResponse,
     PortfolioActionRecommendationResponse,
 )
+from app.orchestration.persisted_agent_workflows import run_action_recommendation
 from app.services.portfolio_action_service import (
     PortfolioActionNotFoundError,
     PortfolioActionValidationError,
     create_portfolio_action,
+    ensure_finding_in_organization,
     generate_actions_for_finding,
     get_portfolio_action,
     list_portfolio_actions,
@@ -54,13 +56,46 @@ def create_recommendations(
     db: Session = Depends(get_db),
 ):
     try:
+        # Enforce tenant-scoped finding access before invoking the agent.
+        # Otherwise the agent's own validation can surface as a 422 instead of
+        # the API's expected 404 for a finding outside this organization.
+        ensure_finding_in_organization(db, organization_id, finding_id)
+
+        # Run the read-only Recommendation Agent first so its reasoning and
+        # evidence references are durably observable. Actual action records
+        # are still created only by the existing transactional service below.
+        agent_state = run_action_recommendation(
+            organization_id=organization_id,
+            portfolio_finding_id=finding_id,
+            requested_by_user_id=membership.user_id,
+            bind=db.get_bind(),
+        )
+        agent_result = agent_state.results.get("recommendation")
+        if agent_result is None or agent_result.status.value != "completed":
+            detail = agent_result.error.message if agent_result and agent_result.error else "Recommendation agent did not complete."
+            raise HTTPException(status_code=422, detail=detail)
+
+        recommendations = agent_result.data.get("recommendations")
+        if not isinstance(recommendations, list):
+            raise HTTPException(
+                status_code=422,
+                detail="Recommendation agent returned no valid recommendation list.",
+            )
+
         result = generate_actions_for_finding(
-            db, organization_id, finding_id, membership.user_id, commit=True
+            db,
+            organization_id,
+            finding_id,
+            membership.user_id,
+            recommendations=recommendations,
+            commit=True,
         )
         actions = result["created_actions"] + result["existing_actions"]
         return {
             "organization_id": organization_id,
             "finding_id": finding_id,
+            "agent_execution_id": agent_state.execution_id,
+            "agent_execution_status": agent_state.status.value,
             "created_count": result["created_count"],
             "existing_count": result["existing_count"],
             "actions": actions,

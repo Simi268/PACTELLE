@@ -3,6 +3,8 @@
 import logging
 from uuid import UUID
 
+from app.core.database import SessionLocal
+
 from app.agents.contracts import AgentTask
 from app.agents.document_agent import DocumentAgent
 from app.orchestration.supervisor import Supervisor
@@ -14,6 +16,7 @@ def run_document_processing(
     document_id: UUID,
     attempt_id: UUID,
     organization_id: UUID,
+    requested_by_user_id: UUID,
 ) -> dict:
     """
     Execute document processing through the agent supervisor.
@@ -25,6 +28,7 @@ def run_document_processing(
     task = AgentTask(
         organization_id=organization_id,
         task_type="document_processing",
+        requested_by_user_id=requested_by_user_id,
         input_data={
             "document_id": str(document_id),
             "attempt_id": str(attempt_id),
@@ -37,7 +41,15 @@ def run_document_processing(
         ]
     )
 
-    result = supervisor.run(task)
+    # BackgroundTasks execute after the request-scoped DB session closes.
+    # Create a dedicated session for durable execution/event persistence.
+    db = SessionLocal()
+    try:
+        result = supervisor.run_persisted(
+            task, db, requested_by_user_id=requested_by_user_id
+        )
+    finally:
+        db.close()
 
     logger.info(
         "Document agent execution finished: "

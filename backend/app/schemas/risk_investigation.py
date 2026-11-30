@@ -5,6 +5,8 @@ from pydantic import BaseModel
 class RiskInvestigationResponse(BaseModel):
 
     risk_finding_id: str
+    agent_execution_id: str | None = None
+    agent_execution_status: str | None = None
 
     risk_overview: dict
 

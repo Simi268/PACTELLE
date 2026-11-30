@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-route
 import {
   Activity, AlertTriangle, BookOpenCheck, CalendarClock, Check, ChevronDown,
   ChevronRight, CircleAlert, ClipboardCheck, FileText, Gauge, LogOut, Menu, Plus,
-  RefreshCw, ShieldCheck, Sparkles, Users, X, Pencil, UserPlus, Search,
+  RefreshCw, ShieldCheck, Sparkles, Users, X, Pencil, UserPlus, Search, Clock3,
 } from 'lucide-react';
 import { apiCall, message } from './api';
 
@@ -82,7 +82,7 @@ function Shell({ children, session, logout }: { children: ReactNode; session: Se
   const navigation = [
     ['/', 'Overview', Gauge], ['/contracts', 'Contracts', FileText],
     ['/findings', 'Portfolio intelligence', CircleAlert], ['/obligations', 'Obligations', BookOpenCheck],
-    ['/actions', 'Actions', Activity], ['/team', 'Team', Users],
+    ['/actions', 'Actions', Activity], ['/observability', 'Agent observability', Clock3], ['/team', 'Team', Users],
   ] as const;
   return <div className="shell">
     <aside className={`sidebar ${mobile ? 'open' : ''}`}>
@@ -711,6 +711,100 @@ function Team({ org, currentUserId }: { org: string; currentUserId: string }) {
   </>;
 }
 
+type ExecutionRow = {
+  execution_id: string; organization_id: string; task_type: string; status: string;
+  checkpoint_agent?: string | null; failure_code?: string | null; created_at: string;
+  started_at?: string | null; completed_at?: string | null; resume_count: number;
+};
+type ExecutionEvent = { event_id: string; event_type: string; agent_name?: string | null; status?: string | null; message: string; details: Record<string, unknown>; occurred_at: string };
+
+const executionEventOrder: Record<string, number> = {
+  execution_started: 0,
+  execution_resumed: 1,
+  agent_started: 2,
+  agent_finished: 3,
+  review_required: 4,
+  execution_failed: 5,
+  execution_completed: 6,
+};
+
+function sortExecutionEvents(events: ExecutionEvent[] = []) {
+  return [...events].sort((a, b) => {
+    const timeDelta = new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime();
+    if (timeDelta !== 0) return timeDelta;
+    return (executionEventOrder[a.event_type] ?? 2) - (executionEventOrder[b.event_type] ?? 2);
+  });
+}
+
+function executionTimestamp(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString(undefined, {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', second: '2-digit',
+  });
+}
+
+function durationLabel(value?: number | null) {
+  if (value == null || !Number.isFinite(value)) return '—';
+  if (value < 1000) return `${Math.round(value)} ms`;
+  if (value < 60000) return `${(value / 1000).toFixed(1)} s`;
+  return `${(value / 60000).toFixed(1)} min`;
+}
+function Observability({ org }: { org: string }) {
+  const analytics = useData<any>(() => apiCall.executionAnalytics(org), [org]);
+  const executions = useData<any>(() => apiCall.executions(org), [org]);
+  const failures = useData<any>(() => apiCall.executionFailures(org), [org]);
+  const [filter, setFilter] = useState('all');
+  const [selected, setSelected] = useState<any | null>(null);
+  const [detailBusy, setDetailBusy] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const reload = () => { analytics.reload(); executions.reload(); failures.reload(); };
+  const rows: ExecutionRow[] = executions.data?.executions || [];
+  const visibleRows = filter === 'all' ? rows : rows.filter(row => row.status === filter);
+  const openDetail = async (id: string) => {
+    setDetailBusy(true); setDetailError(''); setSelected(null);
+    try { setSelected(await apiCall.executionDetail(org, id)); }
+    catch (error) { setDetailError(message(error)); }
+    finally { setDetailBusy(false); }
+  };
+  const metrics = analytics.data;
+  const statusCounts = metrics?.status_counts || {};
+  const maxAgentRuns = Math.max(1, ...(metrics?.agent_metrics || []).map((item: any) => item.runs));
+  return <>
+    <Heading eyebrow="SYSTEM INTELLIGENCE" title="Agent observability" desc="Understand workflow execution, agent performance and failure patterns across your organization." action={<button className="btn secondary" onClick={reload}><RefreshCw size={14} />Refresh data</button>} />
+    {(analytics.error || executions.error || failures.error) && <Notice tone="error">{[analytics.error, executions.error, failures.error].filter(Boolean).join(' · ')}</Notice>}
+    {(analytics.busy || executions.busy || failures.busy) && !metrics && <Loading />}
+    {metrics && <>
+      <div className="stats observability-stats">
+        <Panel className="stat"><div>Total executions <Activity size={16} /></div><strong>{metrics.total_executions ?? 0}</strong><small>Recorded workflow runs</small></Panel>
+        <Panel className="stat"><div>Success rate <ShieldCheck size={16} /></div><strong>{((metrics.success_rate || 0) * 100).toFixed(1)}%</strong><small>Of terminal executions</small></Panel>
+        <Panel className="stat"><div>Failed executions <AlertTriangle size={16} /></div><strong>{statusCounts.failed ?? 0}</strong><small>{((metrics.failure_rate || 0) * 100).toFixed(1)}% failure rate</small></Panel>
+        <Panel className="stat"><div>Avg. duration <Clock3 size={16} /></div><strong>{durationLabel(metrics.average_execution_duration_ms)}</strong><small>Across completed runs with timing data</small></Panel>
+      </div>
+      <div className="two observability-main">
+        <Panel className="pad"><div className="section-title"><div><small>EXECUTION STATUS</small><h3>Workflow distribution</h3></div></div>
+          {Object.entries(statusCounts).filter(([, count]) => Number(count) > 0).length === 0 ? <Empty icon={Activity} title="No executions recorded" desc="Agent workflow activity will appear here once executions are created." /> : Object.entries(statusCounts).filter(([, count]) => Number(count) > 0).map(([status, count]) => <div className="execution-status" key={status}><div><span>{label(status)}</span><b>{String(count)}</b></div><div className="bar-track"><i style={{ width: `${Math.max(3, Number(count) / Math.max(1, metrics.total_executions) * 100)}%` }} /></div></div>)}
+        </Panel>
+        <Panel className="pad"><div className="section-title"><div><small>AGENT PERFORMANCE</small><h3>Runs by agent</h3></div></div>
+          {!metrics.agent_metrics?.length ? <Empty icon={Sparkles} title="No agent metrics yet" desc="Agent-level metrics are derived from completed agent events." /> : metrics.agent_metrics.map((agent: any) => <div className="agent-metric" key={agent.agent_name}><div><b>{label(agent.agent_name)}</b><span>{agent.runs} runs · {Math.round((agent.success_rate || 0) * 100)}% success</span></div><div className="bar-track"><i style={{ width: `${Math.max(3, agent.runs / maxAgentRuns * 100)}%` }} /></div><small>Avg. {durationLabel(agent.average_duration_ms)}</small></div>)}
+        </Panel>
+      </div>
+      <Panel className="pad observability-table-panel"><div className="section-title"><div><small>WORKFLOW HISTORY</small><h3>Recent executions</h3><p className="muted">Select an execution to inspect its event timeline and checkpoint state.</p></div><select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All statuses</option>{['pending','running','review_required','completed','failed','cancelled','needs_ocr','superseded'].map(status => <option key={status} value={status}>{label(status)}</option>)}</select></div>
+        {executions.busy ? <Loading /> : visibleRows.length === 0 ? <Empty icon={Activity} title="No matching executions" desc="There are no workflow executions for this filter yet." /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Task</th><th>Status</th><th>Checkpoint</th><th>Created</th><th>Failure code</th><th /></tr></thead><tbody>{visibleRows.map(row => <tr key={row.execution_id}><td><b>{label(row.task_type)}</b><small className="table-sub">{row.execution_id.slice(0, 8)}…</small></td><td><span className={`status-pill status-${row.status}`}>{label(row.status)}</span></td><td>{label(row.checkpoint_agent)}</td><td>{fmt(row.created_at)}</td><td>{row.failure_code || '—'}</td><td><button className="btn secondary small" onClick={() => openDetail(row.execution_id)}>Inspect</button></td></tr>)}</tbody></table></div>}
+      </Panel>
+      <Panel className="pad observability-table-panel"><div className="section-title"><div><small>FAILURE INTELLIGENCE</small><h3>Recorded failures</h3><p className="muted">Failures are classified for investigation. Automatic retries remain disabled to avoid repeating non-idempotent side effects.</p></div></div>
+        {!failures.data?.failures?.length ? <Empty icon={ShieldCheck} title="No recorded failures" desc="When an agent execution fails, its classified failure and manual recovery guidance will appear here." /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Task</th><th>Failed agent</th><th>Category</th><th>Recommendation</th><th>Failed at</th></tr></thead><tbody>{failures.data.failures.map((failure: any) => <tr key={failure.execution_id}><td>{label(failure.task_type)}<small className="table-sub">{failure.execution_id.slice(0, 8)}…</small></td><td>{label(failure.failed_agent)}</td><td><span className="status-pill status-failed">{label(failure.failure_category)}</span></td><td>{label(failure.retry_recommendation)}</td><td>{fmt(failure.failed_at)}</td></tr>)}</tbody></table></div>}
+      </Panel>
+      <div className="observability-footnote"><ShieldCheck size={15} /> Retry policy: manual review only until agent side effects are proven idempotent. This dashboard is read-only.</div>
+    </>}
+    {(detailBusy || detailError || selected) && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setSelected(null); setDetailError(''); } }}><section className="modal wide" role="dialog" aria-modal="true" aria-label="Execution details"><div className="modal-head"><div><small>EXECUTION TRACE</small><h2>Execution details</h2><p>Inspect the durable workflow record and append-only agent events.</p></div><button className="icon-button" onClick={() => { setSelected(null); setDetailError(''); }} aria-label="Close"><X /></button></div>
+      {detailBusy ? <Loading /> : detailError ? <Notice tone="error">{detailError}</Notice> : selected && <><div className="execution-detail-grid"><div><small>STATUS</small><b>{label(selected.status)}</b></div><div><small>TASK TYPE</small><b>{label(selected.task_type)}</b></div><div><small>CHECKPOINT</small><b>{label(selected.checkpoint_agent)}</b></div><div><small>RESUME COUNT</small><b>{selected.resume_count ?? 0}</b></div></div><p className="execution-id">{selected.execution_id}</p><h3 className="timeline-title">Execution timeline · {selected.event_count} events</h3>
+      {!selected.events?.length ? <p className="muted">No events recorded for this execution.</p> : <div className="execution-timeline">{sortExecutionEvents(selected.events as ExecutionEvent[]).map((event: ExecutionEvent) => <article key={event.event_id}><span className="timeline-dot" /><div><div className="timeline-meta"><b>{label(event.event_type)}</b><small>{executionTimestamp(event.occurred_at)}</small></div><p>{event.message}</p>{event.agent_name && <small>Agent: {label(event.agent_name)}{event.status ? ` · ${label(event.status)}` : ''}</small>}{Object.keys(event.details || {}).length > 0 && <details><summary>Event details</summary><pre className="detail-json">{JSON.stringify(event.details, null, 2)}</pre></details>}</div></article>)}</div>}</>}
+    </section></div>}
+  </>;
+}
+
 function Protected({ session, children }: { session: Session | null; children: ReactNode }) { return session ? children : <Navigate to="/login" replace />; }
 
 export default function App() {
@@ -723,6 +817,7 @@ export default function App() {
       <Route path="/contracts" element={<Contracts org={session.organization.id} />} />
       <Route path="/findings" element={<Findings org={session.organization.id} />} />
       <Route path="/actions" element={<Actions org={session.organization.id} />} />
+      <Route path="/observability" element={<Observability org={session.organization.id} />} />
       <Route path="/obligations" element={<Obligations org={session.organization.id} />} />
       <Route path="/team" element={<Team org={session.organization.id} currentUserId={session.user.id} />} />
       <Route path="*" element={<Navigate to="/" />} />

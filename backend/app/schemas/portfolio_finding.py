@@ -128,6 +128,8 @@ class PortfolioAnalysisSummary(BaseModel):
 class PortfolioAnalysisResponse(BaseModel):
     organization_id: UUID
     status: Literal["completed"]
+    agent_execution_id: UUID | None = None
+    agent_execution_status: str | None = None
 
     summary: PortfolioAnalysisSummary
 

@@ -6,8 +6,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.dependencies import get_current_active_user
 from app.core.dependencies import get_authorized_document
 from app.models.document import ContractDocument
+from app.models.user import User
 from app.orchestration.document_processing_runner import (
     run_document_processing,
 )
@@ -23,6 +25,7 @@ def start_document_processing(
     background_tasks: BackgroundTasks,
     document: ContractDocument = Depends(get_authorized_document),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
     if document.processing_status == "processing":
         raise HTTPException(
@@ -49,6 +52,7 @@ def start_document_processing(
             document_id,
             attempt_id,
             organization_id,
+            current_user.id,
         )
 
     except Exception:

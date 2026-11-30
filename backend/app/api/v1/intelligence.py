@@ -58,6 +58,7 @@ from app.schemas.risk_investigation import (
 from app.services.risk_investigation import (
     reconstruct_investigation,
 )
+from app.orchestration.persisted_agent_workflows import run_risk_investigation
 router = APIRouter(
     prefix="/organizations",
     tags=["Organization Intelligence"],
@@ -888,21 +889,21 @@ def get_risk_investigation(
             detail="Risk finding not found.",
         )
 
-    # Retrieve historical events for this finding.
-    events = (
-        db.query(RiskEvent)
-        .filter(
-            RiskEvent.risk_finding_id == risk_finding_id,
-            RiskEvent.contract_id == finding.contract_id,
-        )
-        .order_by(
-            RiskEvent.created_at.asc(),
-            RiskEvent.id.asc(),
-        )
-        .all()
+    # Execute the read-only Investigation Agent through the durable supervisor.
+    # It independently re-loads the finding within the same organization scope.
+    state = run_risk_investigation(
+        organization_id=organization_id,
+        risk_finding_id=risk_finding_id,
+        requested_by_user_id=membership.user_id,
+        bind=db.get_bind(),
     )
+    result = state.results.get("investigation")
+    if result is None or result.status.value != "completed":
+        detail = result.error.message if result and result.error else "Investigation did not complete."
+        raise HTTPException(status_code=422, detail=detail)
 
-    return reconstruct_investigation(
-        finding,
-        events,
-    )
+    return {
+        **result.data,
+        "agent_execution_id": str(state.execution_id),
+        "agent_execution_status": state.status.value,
+    }

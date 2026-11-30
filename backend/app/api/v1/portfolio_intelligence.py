@@ -39,6 +39,7 @@ from app.services.portfolio_finding_service import (
 from app.services.portfolio_analysis_service import (
     run_organization_portfolio_analysis,
 )
+from app.orchestration.persisted_agent_workflows import run_organization_intelligence
 from app.services.portfolio_evolution import (
     compare_portfolio_snapshots,
     PortfolioEvolutionError,
@@ -334,6 +335,15 @@ def analyze_portfolio(
     """
 
     try:
+        # Persist the specialist-agent trace before the portfolio engine runs.
+        # Verification may pause this workflow for human review; it never
+        # bypasses the existing portfolio engine's evidence eligibility rules.
+        agent_state = run_organization_intelligence(
+            organization_id=organization_id,
+            requested_by_user_id=membership.user_id,
+            bind=db.get_bind(),
+        )
+
         result = run_organization_portfolio_analysis(
             db=db,
             organization_id=organization_id,
@@ -367,6 +377,8 @@ def analyze_portfolio(
         return {
             "organization_id": organization_id,
             "status": "completed",
+            "agent_execution_id": agent_state.execution_id,
+            "agent_execution_status": agent_state.status.value,
             "summary": {
                 "retrieval": result["retrieval"],
                 "intelligence": result["intelligence"],

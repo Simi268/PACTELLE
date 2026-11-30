@@ -121,6 +121,22 @@ export const apiCall = {
     api.patch(`/organizations/${organizationId}/obligations/${obligationId}`, payload)
       .then((response) => response.data),
 
+  executions: (organizationId: string, status?: string, page = 1, pageSize = 100) =>
+    api.get(`/organizations/${organizationId}/executions`, {
+      params: { page, page_size: pageSize, ...(status ? { status } : {}) },
+    }).then((response) => response.data),
+
+  executionAnalytics: (organizationId: string) =>
+    api.get(`/organizations/${organizationId}/executions/analytics`).then((response) => response.data),
+
+  executionFailures: (organizationId: string, page = 1, pageSize = 100) =>
+    api.get(`/organizations/${organizationId}/executions/failures`, {
+      params: { page, page_size: pageSize },
+    }).then((response) => response.data),
+
+  executionDetail: (organizationId: string, executionId: string) =>
+    api.get(`/organizations/${organizationId}/executions/${executionId}`).then((response) => response.data),
+
   members: (organizationId: string) =>
     api.get(`/organizations/${organizationId}/members`).then((response) => response.data),
 

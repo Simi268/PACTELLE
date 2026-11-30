@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from sqlalchemy.orm import Session
+from sqlalchemy import case
 
 from app.models.agent_execution import AgentExecution
 from app.models.agent_execution_event import AgentExecutionEvent
@@ -69,7 +70,22 @@ def list_execution_events(
         AgentExecutionEvent.execution_id == execution_id,
     )
     total = query.count()
+    # Database timestamps may share the same precision (or transaction
+    # timestamp). Apply a stable lifecycle rank for ties so a start event is
+    # never rendered after its corresponding finish event.
+    event_order = case(
+        (AgentExecutionEvent.event_type == "execution_started", 0),
+        (AgentExecutionEvent.event_type == "execution_resumed", 1),
+        (AgentExecutionEvent.event_type == "agent_started", 2),
+        (AgentExecutionEvent.event_type == "agent_finished", 3),
+        (AgentExecutionEvent.event_type == "review_required", 4),
+        (AgentExecutionEvent.event_type == "execution_failed", 5),
+        (AgentExecutionEvent.event_type == "execution_completed", 6),
+        else_=2,
+    )
     items = query.order_by(
-        AgentExecutionEvent.occurred_at.asc(), AgentExecutionEvent.event_id.asc()
+        AgentExecutionEvent.occurred_at.asc(),
+        event_order.asc(),
+        AgentExecutionEvent.event_id.asc(),
     ).offset(offset).limit(limit).all()
     return items, total
