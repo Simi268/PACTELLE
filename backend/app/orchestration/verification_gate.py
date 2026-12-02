@@ -94,16 +94,22 @@ def evaluate_verification_gate(state) -> dict:
         evidence_passed = True
 
         if record.get("outcome") != "verified":
+            issues = record.get("issues") or []
+            failed_checks = [
+                name
+                for name, passed in (record.get("checks") or {}).items()
+                if passed is not True]
+            details = issues or failed_checks or ["Unknown verification failure"]
             failures.append(
-                f"Evidence {evidence_id} did not pass provenance verification."
-            )
+                f"Evidence {evidence_id}: {'; '.join(details)}"
+                )
             evidence_passed = False
 
-        if record.get("stored_verification_status") != "verified":
-            failures.append(
-                f"Evidence {evidence_id} has not been approved."
-            )
-            evidence_passed = False
+            if record.get("stored_verification_status") != "verified":
+                failures.append(
+                    f"Evidence {evidence_id}: stored verification status is "
+                    f"{record.get('stored_verification_status', 'missing')}.")
+                evidence_passed = False
 
         checks = record.get("checks")
 

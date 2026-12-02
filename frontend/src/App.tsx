@@ -6,6 +6,7 @@ import {
   RefreshCw, ShieldCheck, Sparkles, Users, X, Pencil, UserPlus, Search, Clock3,
 } from 'lucide-react';
 import { apiCall, message } from './api';
+import ReviewInbox from './ReviewInbox';
 
 type Session = {
   access_token: string;
@@ -82,7 +83,7 @@ function Shell({ children, session, logout }: { children: ReactNode; session: Se
   const navigation = [
     ['/', 'Overview', Gauge], ['/contracts', 'Contracts', FileText],
     ['/findings', 'Portfolio intelligence', CircleAlert], ['/obligations', 'Obligations', BookOpenCheck],
-    ['/actions', 'Actions', Activity], ['/observability', 'Agent observability', Clock3], ['/team', 'Team', Users],
+    ['/actions', 'Actions', Activity], ['/reviews', 'Review inbox', ClipboardCheck],['/observability', 'Agent observability', Clock3], ['/team', 'Team', Users],
   ] as const;
   return <div className="shell">
     <aside className={`sidebar ${mobile ? 'open' : ''}`}>
@@ -820,6 +821,10 @@ export default function App() {
       <Route path="/observability" element={<Observability org={session.organization.id} />} />
       <Route path="/obligations" element={<Obligations org={session.organization.id} />} />
       <Route path="/team" element={<Team org={session.organization.id} currentUserId={session.user.id} />} />
+      <Route
+  path="/reviews"
+  element={<ReviewInbox org={session.organization.id} />}
+/>
       <Route path="*" element={<Navigate to="/" />} />
     </Routes></Shell> : null}</Protected>} />
   </Routes>;
