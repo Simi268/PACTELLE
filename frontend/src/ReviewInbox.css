@@ -1,0 +1,671 @@
+/* ========================================
+   PACTELLE — REVIEW INBOX
+======================================== */
+
+.ri-page {
+  width: 100%;
+  min-width: 0;
+  color: #173b3a;
+}
+
+/* HEADER */
+
+.ri-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.ri-heading small,
+.ri-section-heading small,
+.ri-detail-header small,
+.ri-info small,
+.ri-decision-history small {
+  display: block;
+  color: #819694;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .14em;
+  margin-bottom: 7px;
+}
+
+.ri-heading h1 {
+  margin: 0 0 7px;
+  color: #173b3a;
+  font-size: 32px;
+  letter-spacing: -.04em;
+}
+
+.ri-heading p {
+  margin: 0;
+  color: #78908e;
+  font-size: 13px;
+}
+
+/* FILTERS */
+
+.ri-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.ri-filter {
+  border: 1px solid #dce8e5;
+  border-radius: 9px;
+  background: #fff;
+  color: #617a77;
+  padding: 9px 13px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.ri-filter:hover,
+.ri-filter.active {
+  border-color: #2b8078;
+  background: #eaf4f1;
+  color: #176e67;
+}
+
+/* TWO COLUMN LAYOUT */
+
+.ri-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(270px, 0.78fr)
+    minmax(0, 1.65fr);
+  align-items: start;
+  gap: 18px;
+  width: 100%;
+}
+
+.ri-queue,
+.ri-detail {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e4ece9;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 20px rgba(23, 59, 58, .035);
+}
+
+.ri-queue {
+  position: sticky;
+  top: 18px;
+  max-height: calc(100vh - 190px);
+  overflow-y: auto;
+}
+
+.ri-detail {
+  min-height: 420px;
+  max-height: calc(100vh - 190px);
+  overflow-y: auto;
+}
+
+/* SECTION HEADINGS */
+
+.ri-section-heading,
+.ri-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ri-section-heading {
+  margin-bottom: 15px;
+}
+
+.ri-section-heading h3,
+.ri-detail-header h2 {
+  margin: 0;
+  color: #173b3a;
+  font-size: 18px;
+  letter-spacing: -.025em;
+}
+
+/* REVIEW CARDS */
+
+.ri-card-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ri-review-card {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid #e5eeeb;
+  border-radius: 11px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.ri-review-card:hover {
+  border-color: #9bc9c2;
+  background: #fbfefd;
+  box-shadow: 0 5px 16px rgba(30, 105, 96, .08);
+  transform: translateY(-1px);
+}
+
+.ri-review-card.selected {
+  border-color: #2b8078;
+  background: #f0f8f6;
+  box-shadow: inset 3px 0 #2b8078;
+}
+
+.ri-review-card:focus-visible,
+.ri-filter:focus-visible {
+  outline: 3px solid rgba(43, 128, 120, .25);
+  outline-offset: 2px;
+}
+
+.ri-card-top,
+.ri-card-bottom,
+.ri-evidence-title,
+.ri-evidence-meta,
+.ri-decision-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.ri-card-top {
+  justify-content: space-between;
+}
+
+.ri-card-top small {
+  color: #8a9d9a;
+  font-size: 10px;
+}
+
+.ri-review-card > strong {
+  color: #214b48;
+  font-size: 13px;
+}
+
+.ri-card-reason {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #718784;
+  font-size: 11px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.ri-card-bottom {
+  color: #718784;
+  font-size: 10px;
+}
+
+.ri-card-bottom span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ri-view-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 3px;
+  color: #237b73;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+/* REVIEW DETAILS */
+
+.ri-detail-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #edf1ef;
+}
+
+.ri-info {
+  display: grid;
+  gap: 13px;
+  padding: 17px 0;
+}
+
+.ri-info p,
+.ri-decision-history p {
+  margin: 5px 0 0;
+  color: #536d69;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.ri-info .review-id {
+  font-family: monospace;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+/* EVIDENCE */
+
+.ri-evidence-section {
+  border-top: 1px solid #edf1ef;
+  padding-top: 17px;
+}
+
+.ri-evidence-card {
+  min-width: 0;
+  margin-top: 11px;
+  padding: 14px;
+  border: 1px solid #e6eeeb;
+  border-radius: 11px;
+  background: #fcfefd;
+}
+
+.ri-evidence-title {
+  color: #244b48;
+  font-size: 12px;
+}
+
+.ri-evidence-title strong {
+  overflow-wrap: anywhere;
+}
+
+.ri-evidence-index {
+  margin-left: auto;
+  color: #94a6a2;
+  font-size: 10px;
+}
+
+.ri-claim {
+  margin: 11px 0 7px;
+  color: #506a66;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ri-evidence-card blockquote {
+  margin: 9px 0;
+  padding: 10px 12px;
+  border-left: 3px solid #9bc9c2;
+  border-radius: 0 7px 7px 0;
+  background: #f3f8f6;
+  color: #526b67;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.ri-evidence-meta {
+  color: #829592;
+  font-size: 10px;
+}
+
+/* DIAGNOSTICS */
+
+.ri-diagnostics {
+  margin-top: 12px;
+  border: 1px solid #e2ebe8;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.ri-diagnostics summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  color: #315b56;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ri-diagnostics summary::-webkit-details-marker {
+  display: none;
+}
+
+.ri-diagnostics summary::after {
+  content: "+";
+  margin-left: auto;
+  color: #39877e;
+  font-size: 17px;
+}
+
+.ri-diagnostics[open] summary::after {
+  content: "−";
+}
+
+.ri-outcome {
+  border-radius: 20px;
+  padding: 4px 8px;
+  background: #f1f3f2;
+  color: #71817e;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.ri-outcome.verified {
+  background: #e7f5ec;
+  color: #26764b;
+}
+
+.ri-outcome.review_required,
+.ri-outcome.unverified,
+.ri-outcome.rejected {
+  background: #fff2e9;
+  color: #a65a2b;
+}
+
+.ri-diagnostics-body {
+  padding: 0 12px 13px;
+  border-top: 1px solid #edf1ef;
+}
+
+.ri-diagnostic-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  color: #7c918d;
+  font-size: 10px;
+}
+
+.ri-diagnostic-status strong {
+  color: #496560;
+}
+
+.ri-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.ri-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.ri-check span {
+  flex: 1;
+  color: #536b67;
+}
+
+.ri-check strong {
+  font-size: 9px;
+}
+
+.ri-check.pass {
+  background: #edf7f0;
+  color: #26804f;
+}
+
+.ri-check.fail {
+  background: #fff0ee;
+  color: #bd5148;
+}
+
+.ri-check.unknown {
+  background: #f4f6f5;
+  color: #879591;
+}
+
+.ri-issues {
+  margin-top: 12px;
+  color: #9c5148;
+  font-size: 10px;
+}
+
+.ri-issues ul {
+  margin: 7px 0 0;
+  padding-left: 17px;
+  line-height: 1.65;
+}
+
+.ri-issues p {
+  color: #879894;
+}
+
+.ri-diagnostics-missing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-top: 12px;
+  color: #8b7650;
+  font-size: 10px;
+  line-height: 1.5;
+  background: #fffbf1;
+  border-radius: 8px;
+}
+
+/* DECISION */
+
+.ri-decision-history {
+  margin-top: 16px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #f5f8f7;
+}
+
+.ri-decision {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px solid #edf1ef;
+}
+
+.ri-decision label {
+  display: block;
+  margin-bottom: 8px;
+  color: #385b56;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ri-decision textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #dce8e4;
+  border-radius: 9px;
+  padding: 11px 12px;
+  color: #31514d;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.ri-decision textarea:focus {
+  border-color: #39877e;
+  outline: 3px solid rgba(57, 135, 126, .12);
+}
+
+.ri-decision-actions {
+  margin-top: 12px;
+}
+
+.ri-decision-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* COUNTER */
+
+.ri-page .review-count {
+  display: inline-grid;
+  min-width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf5f2;
+  color: #32786f;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1050px) {
+  .ri-layout {
+    grid-template-columns:
+      minmax(230px, .7fr)
+      minmax(0, 1.3fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .ri-heading {
+    align-items: flex-start;
+  }
+
+  .ri-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ri-queue,
+  .ri-detail {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .ri-card-list {
+    max-height: 360px;
+    overflow: auto;
+    padding-right: 3px;
+  }
+}
+
+@media (max-width: 520px) {
+  .ri-heading {
+    flex-direction: column;
+  }
+
+  .ri-filters {
+    gap: 6px;
+  }
+
+  .ri-filter {
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .ri-queue,
+  .ri-detail {
+    padding: 13px;
+  }
+
+  .ri-check-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ri-decision-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ri-decision-actions button {
+    justify-content: center;
+  }
+}
+.ri-page,
+.ri-page * {
+  box-sizing: border-box;
+}
+
+.ri-layout {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns:
+    minmax(0, 0.78fr)
+    minmax(0, 1.65fr);
+}
+
+.ri-queue,
+.ri-detail,
+.ri-evidence-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ri-detail {
+  overflow-x: hidden;
+}
+
+.ri-info p,
+.ri-evidence-card blockquote,
+.ri-evidence-title strong {
+  overflow-wrap: anywhere;
+}
+/* ========================================
+   REVIEW INBOX — NATURAL PAGE SCROLLING
+======================================== */
+
+/* Let the page handle vertical scrolling */
+.ri-page {
+  height: auto !important;
+  min-height: 0;
+  overflow: visible !important;
+}
+
+/* Remove independent scrolling from both panels */
+.ri-queue {
+  position: static !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.ri-detail {
+  position: static !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow: visible !important;
+  overflow-y: visible !important;
+}
+
+/* Allow all evidence cards to expand naturally */
+.ri-evidence-section,
+.ri-evidence-card {
+  height: auto !important;
+  overflow: visible !important;
+}
+
+/* Keep the layout responsive */
+.ri-layout {
+  align-items: start;
+  min-width: 0;
+  overflow: visible;
+}
+
+/* Prevent horizontal overflow */
+.ri-page,
+.ri-page * {
+  box-sizing: border-box;
+}
+
+.ri-detail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ri-evidence-card blockquote {
+  overflow-wrap: anywhere;
+}

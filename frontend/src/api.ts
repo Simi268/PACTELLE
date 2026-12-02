@@ -136,6 +136,28 @@ export const apiCall = {
 
   executionDetail: (organizationId: string, executionId: string) =>
     api.get(`/organizations/${organizationId}/executions/${executionId}`).then((response) => response.data),
+    reviews: (organizationId: string, status?: string) =>
+    api.get(`/organizations/${organizationId}/reviews`, {
+      params: status ? { status } : {},
+    }).then((response) => response.data),
+
+  decideReview: (
+    organizationId: string,
+    reviewId: string,
+    payload: {
+      decision: 'approved' | 'rejected' | 'clarification_requested';
+      comment: string;
+    },
+  ) =>
+    api.post(
+      `/organizations/${organizationId}/reviews/${reviewId}/decision`,
+      payload,
+    ).then((response) => response.data),
+
+  resumeExecution: (organizationId: string, executionId: string) =>
+    api.post(
+      `/organizations/${organizationId}/executions/${executionId}/resume`,
+    ).then((response) => response.data),
 
   members: (organizationId: string) =>
     api.get(`/organizations/${organizationId}/members`).then((response) => response.data),

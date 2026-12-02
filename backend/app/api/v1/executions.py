@@ -16,7 +16,18 @@ from app.services.execution_intelligence_service import (
     get_failure_history,
 )
 from app.services.agent_execution_service import AgentExecutionNotFoundError
+from sqlalchemy.orm import sessionmaker
 
+from app.agents.obligation_agent import ObligationAgent
+from app.agents.verification_agent import VerificationAgent
+from app.agents.intelligence_agent import IntelligenceAgent
+from app.orchestration.supervisor import Supervisor
+from app.services.agent_execution_service import (
+    AgentExecutionNotFoundError,
+    AgentExecutionConflictError,
+    AgentExecutionValidationError,
+    get_execution,
+)
 
 router = APIRouter(prefix="/organizations", tags=["Agent Execution Intelligence"])
 
@@ -130,3 +141,86 @@ def execution_detail(
                 "events": [_event_payload(event) for event in events]}
     except (AgentExecutionNotFoundError, ExecutionIntelligenceValidationError) as exc:
         _handle_error(exc)
+@router.post("/{organization_id}/executions/{execution_id}/resume")
+def resume_execution(
+    organization_id: UUID,
+    execution_id: UUID,
+    db: Session = Depends(get_db),
+    membership: OrganizationMembership = Depends(
+    require_organization_role("owner", "admin")
+),
+):
+    """
+    Resume a suspended organization analysis only after its linked
+    human-review request has been approved.
+
+    Verification is re-run before intelligence continues.
+    """
+
+    try:
+        execution = get_execution(
+            db,
+            organization_id=organization_id,
+            execution_id=execution_id,
+        )
+
+        if execution.task_type != "organization_obligation_analysis":
+            raise HTTPException(
+                status_code=409,
+                detail="This execution type does not support resume.",
+            )
+
+        factory = sessionmaker(
+            bind=db.get_bind(),
+            autoflush=False,
+            autocommit=False,
+        )
+
+        supervisor = Supervisor(
+            handlers=[
+                ObligationAgent(session_factory=factory),
+                VerificationAgent(session_factory=factory),
+                IntelligenceAgent(),
+            ]
+        )
+
+        state = supervisor.resume_persisted(
+            db,
+            organization_id=organization_id,
+            execution_id=execution_id,
+        )
+
+        return {
+            "execution_id": str(state.execution_id),
+            "organization_id": str(organization_id),
+            "status": state.status.value,
+            "human_review_required": state.human_review_required,
+            "unresolved_questions": state.unresolved_questions,
+            "errors": [
+                error.model_dump(mode="json")
+                for error in state.errors
+            ],
+            "execution_trace": [
+                record.model_dump(mode="json")
+                for record in state.execution_trace
+            ],
+        }
+
+    except AgentExecutionNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Execution not found.",
+        )
+
+    except AgentExecutionConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+    except AgentExecutionValidationError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Execution could not be resumed.",
+        )

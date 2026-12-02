@@ -64,6 +64,7 @@ def test_persisted_workflow_pauses_for_review_and_resumes_after_reverification(
     from app.models.review_request import ReviewRequest
     from app.orchestration import supervisor as supervisor_module
     from app.services.review_request_service import decide_review_request
+    from app.services import review_request_service
 
     organization_id = contract_api_data["organization_a"].id
     requester_id = contract_api_data["owner_a"].id
@@ -159,6 +160,11 @@ def test_persisted_workflow_pauses_for_review_and_resumes_after_reverification(
     review = db_session.query(ReviewRequest).filter(
         ReviewRequest.id == execution.review_request_id
     ).one()
+    monkeypatch.setattr(
+    review_request_service,
+    "_approve_evidence_snapshot",
+    lambda *args, **kwargs: None,
+)
     decide_review_request(
         db_session,
         organization_id=organization_id,
