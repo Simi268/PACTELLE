@@ -10,6 +10,24 @@ PACTELLE is designed around a core principle:
 
 ---
 
+---
+
+## Product screenshots
+
+The screenshots below show the PACTELLE workspace and selected intelligence views. They use a sample workspace and illustrate the interface, not legal conclusions.
+
+| Workspace overview | Portfolio intelligence |
+|---|---|
+| ![PACTELLE dashboard](docs/screenshots/dashboard.png) | ![PACTELLE portfolio intelligence](docs/screenshots/portfolio-intelligence.png) |
+
+### Agent observability
+
+Inspect workflow execution status, agent-level activity, and execution history.
+
+![PACTELLE agent observability](docs/screenshots/agent-observability.png)
+
+---
+
 ## Platform overview
 
 PACTELLE brings contract operations and intelligence into one organization-based workspace.
@@ -31,39 +49,42 @@ PACTELLE differentiates **contractual variation**, **potential conflict**, and *
 ## Architecture
 
 ```text
-┌───────────────────────────────────────────────────────────┐
-│                    PACTELLE Workspace                    │
-│              React · TypeScript · Vite                   │
-└────────────────────────────┬──────────────────────────────┘
-                             │ REST API
-                             ▼
-┌───────────────────────────────────────────────────────────┐
-│                    FastAPI Application                   │
-│ Authentication · Organization access · API v1            │
-├───────────────────────────────────────────────────────────┤
-│ Contract & Document Services                             │
-│ Evidence · Clauses · Obligation Normalization             │
-│ Portfolio Comparison · Risk Investigation                 │
-│ Agent Orchestration · Review & Action Workflows           │
-└──────────────┬─────────────────────────┬──────────────────┘
-               │                         │
-               ▼                         ▼
-┌────────────────────────┐   ┌──────────────────────────────┐
-│     PostgreSQL        │   │       Groq API / LLM         │
-│ Contracts, evidence,  │   │ Configurable LLM-assisted    │
-│ obligations, findings │   │ intelligence workflows       │
-│ and workflow records  │   └──────────────────────────────┘
-└────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│                  PACTELLE Workspace                         │
+│              React · TypeScript · Vite                     │
+└──────────────────────────────┬───────────────────────────────┘
+                               │ REST API
+                               ▼
+┌──────────────────────────────────────────────────────────────┐
+│                  FastAPI Application                        │
+│       Authentication · Organization access · API v1        │
+├──────────────────────────────────────────────────────────────┤
+│ Contract & Document Services · Evidence & Clauses           │
+│ Obligation Normalization · Portfolio Comparison             │
+│ Risk Investigation · Agent Orchestration                    │
+│ Review & Action Workflows                                   │
+│                                                              │
+│  ┌──────────────────────────────────────────────────────┐    │
+│  │ MCP Server (/mcp)                                    │    │
+│  │ Authenticated, organization-scoped tools             │    │
+│  └───────────────────────────┬──────────────────────────┘    │
+└──────────────────────────────┼───────────────────────────────┘
+                               │ MCP / Streamable HTTP
+                               ▼
+                     MCP-compatible clients
 
-              ┌──────────────────────────────┐
-              │ MCP Server                   │
-              │ Authenticated, selected      │
-              │ contract-intelligence tools  │
-              └──────────────┬───────────────┘
-                             │
-                    MCP-compatible clients
+                  ┌────────────┴────────────┐
+                  │                         │
+                  ▼                         ▼
+┌──────────────────────────┐  ┌──────────────────────────────┐
+│       PostgreSQL        │  │       Groq API / LLM         │
+│ Contracts, evidence,    │  │ Configurable LLM-assisted    │
+│ obligations, findings,  │  │ intelligence workflows       │
+│ and workflow records    │  └──────────────────────────────┘
+└──────────────────────────┘
 
-       Docker supports containerized development/deployment
+Docker supports containerized development and deployment
+of the application services.
 ```
 
 ## Technology stack
@@ -307,6 +328,4 @@ PACTELLE is an actively developed contract intelligence platform. The system com
 
 PACTELLE does not provide legal advice and does not replace qualified legal counsel. AI-generated analysis may be incomplete, inaccurate, or dependent on document quality and available context. Verify source clauses and relevant commercial facts before acting on any finding.
 
-## License
 
-No license has been specified in this repository. Add a license file before distributing the project as open source.
