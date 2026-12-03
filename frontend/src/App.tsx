@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
 import {
   Activity, AlertTriangle, BookOpenCheck, CalendarClock, Check, ChevronDown,
   ChevronRight, CircleAlert, ClipboardCheck, FileText, Gauge, LogOut, Menu, Plus,
@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { apiCall, message } from './api';
 import ReviewInbox from './ReviewInbox';
+import './auth-brand.css';
 
 type Session = {
   access_token: string;
@@ -54,41 +55,112 @@ function Auth({ mode, save }: { mode: 'login' | 'register'; save: (value: Sessio
   };
   return <div className="auth">
     <section className="auth-left">
-      <div className="brand inverse"><b className="mark">P</b><span>PACTELLE<small>AGREEMENT INTELLIGENCE</small></span></div>
-      <div className="hero-copy"><small>INTELLIGENCE BEHIND EVERY AGREEMENT</small><h1>Know what<br />you've agreed to.</h1>
+      <div className="auth-brand-lockup">
+        <img src="/pactelle-logo.png" alt="PACTELLE — Intelligence Behind Every Agreement" />
+      </div>
+      <div className="hero-copy"><small>INTELLIGENCE BEHIND EVERY AGREEMENT</small><h1>Know what<br />you’ve agreed to.</h1>
         <p>Bring contracts, obligations and portfolio risks into one clear, accountable workspace.</p>
         <div className="proof"><span><ShieldCheck /> Evidence-led insights</span><span><Check /> Human-governed actions</span></div>
+        <div className="agreement-flow" aria-label="Agreement workflow: review terms, track obligations, and monitor renewals">
+          <div className="agreement-flow__top"><span>FROM AGREEMENT TO ACTION</span><span className="agreement-flow__status"><i aria-hidden="true" /> INTELLIGENCE FLOW</span></div>
+          <div className="agreement-flow__steps">
+            <div className="agreement-flow__track" aria-hidden="true"><span /></div>
+            <div className="agreement-flow__step is-done"><span className="agreement-flow__node"><Check size={12} /></span><b>Review</b><small>Understand terms</small></div>
+            <div className="agreement-flow__step is-active"><span className="agreement-flow__node"><span className="agreement-flow__pulse" /></span><b>Obligations</b><small>Track commitments</small></div>
+            <div className="agreement-flow__step"><span className="agreement-flow__node"><span className="agreement-flow__node-core" /></span><b>Renewals</b><small>Stay ahead</small></div>
+          </div>
+        </div>
       </div>
       <small className="copyright">PACTELLE · Secure agreement intelligence</small>
     </section>
-    <section className="auth-right"><form className="auth-form" onSubmit={submit}>
+    <section className="auth-right"><form className="auth-form" onSubmit={submit} aria-busy={busy}>
       <div className="eyebrow">{mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}</div>
       <h2>{mode === 'login' ? 'Sign in to your workspace' : 'Create your workspace'}</h2>
       <p>{mode === 'login' ? 'Pick up where your team left off.' : 'Set up your organization and start bringing agreements together.'}</p>
       {mode === 'register' && <>
-        <label>Full name<input value={fullName} onChange={e => setFullName(e.target.value)} minLength={2} required /></label>
-        <label>Organization name<input value={organization} onChange={e => setOrganization(e.target.value)} minLength={2} required /></label>
+        <label>Full name<input name="fullName" autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} minLength={2} required /></label>
+        <label>Organization name<input name="organization" autoComplete="organization" value={organization} onChange={e => setOrganization(e.target.value)} minLength={2} required /></label>
       </>}
-      <label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@company.com" /></label>
-      <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'register' ? 12 : 1} placeholder={mode === 'register' ? 'At least 12 characters' : 'Your password'} /></label>
-      {error && <div className="error">{error}</div>}
-      <button className="btn primary full" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'} <ChevronRight size={16} /></button>
+      <label>Email address<input name="email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@company.com" /></label>
+      <label>Password<input name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'register' ? 12 : 1} placeholder={mode === 'register' ? 'At least 12 characters' : 'Your password'} /></label>
+      {error && <div className="error" role="alert" aria-live="polite">{error}</div>}
+      <button type="submit" className="btn primary full" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'} <ChevronRight size={16} /></button>
       <div className="switch">{mode === 'login' ? 'New to PACTELLE?' : 'Already have an account?'} <Link to={mode === 'login' ? '/register' : '/login'}>{mode === 'login' ? 'Create an account' : 'Sign in'}</Link></div>
     </form></section>
   </div>;
 }
 
 function Shell({ children, session, logout }: { children: ReactNode; session: Session; logout: () => void }) {
+  const { pathname } = useLocation();
   const [mobile, setMobile] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!workspaceOpen) return;
+    const closeOutside = (event: MouseEvent) => {
+      if (workspaceRef.current && !workspaceRef.current.contains(event.target as Node)) setWorkspaceOpen(false);
+    };
+    const closeEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setWorkspaceOpen(false);
+    };
+    document.addEventListener('mousedown', closeOutside);
+    document.addEventListener('keydown', closeEscape);
+    return () => {
+      document.removeEventListener('mousedown', closeOutside);
+      document.removeEventListener('keydown', closeEscape);
+    };
+  }, [workspaceOpen]);
+
   const navigation = [
     ['/', 'Overview', Gauge], ['/contracts', 'Contracts', FileText],
     ['/findings', 'Portfolio intelligence', CircleAlert], ['/obligations', 'Obligations', BookOpenCheck],
-    ['/actions', 'Actions', Activity], ['/reviews', 'Review inbox', ClipboardCheck],['/observability', 'Agent observability', Clock3], ['/team', 'Team', Users],
+    ['/actions', 'Actions', Activity], ['/reviews', 'Review inbox', ClipboardCheck],
+    ['/observability', 'Agent observability', Clock3], ['/team', 'Team', Users],
   ] as const;
+
   return <div className="shell">
     <aside className={`sidebar ${mobile ? 'open' : ''}`}>
-      <div className="brand"><b className="mark">P</b><span>PACTELLE<small>AGREEMENT INTELLIGENCE</small></span><button className="close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div>
-      <div className="workspace"><b>{session.organization.name.slice(0, 1).toUpperCase()}</b><span>{session.organization.name}<small>Business workspace</small></span><ChevronDown size={15} /></div>
+      <div className="brand"><img className="brand-logo" src="/pactelle-logo.png" alt="PACTELLE — Intelligence Behind Every Agreement" style={{ width: "min(100%, 190px)", height: "auto", display: "block" }} /><button className="close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div>
+      <div className="workspace-selector" ref={workspaceRef} style={{ position: 'relative' }}>
+        <button type="button" className="workspace" aria-haspopup="menu" aria-expanded={workspaceOpen}
+          aria-label={`Workspace: ${session.organization.name}. Open workspace menu`}
+          onClick={() => setWorkspaceOpen(open => !open)}
+          style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}>
+          <b>{session.organization.name.slice(0, 1).toUpperCase()}</b>
+          <span>{session.organization.name}<small>Business workspace</small></span>
+          <ChevronDown size={15} style={{ transition: 'transform 180ms ease', transform: workspaceOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
+        </button>
+        {workspaceOpen && <div className="workspace-menu" role="menu" aria-label="Workspace menu" style={{
+          position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, zIndex: 50,
+          padding: 8, border: '1px solid #dce8e5', borderRadius: 12,
+          background: '#fff', boxShadow: '0 14px 34px rgba(24, 57, 53, 0.14)',
+        }}>
+          <div style={{ padding: '8px 10px 10px', color: '#718580', fontSize: 10, fontWeight: 700, letterSpacing: '.12em' }}>CURRENT WORKSPACE</div>
+          <button type="button" role="menuitem" onClick={() => setWorkspaceOpen(false)} style={{
+            display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: 10,
+            border: 0, borderRadius: 8, background: '#edf5f2', color: '#245f57',
+            textAlign: 'left', cursor: 'pointer', font: 'inherit',
+          }}>
+            <b style={{ display: 'grid', placeItems: 'center', width: 30, height: 30, borderRadius: 8, background: '#dcece7', fontSize: 12 }}>{session.organization.name.slice(0, 1).toUpperCase()}</b>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <strong style={{ display: 'block', fontSize: 12, fontWeight: 650 }}>{session.organization.name}</strong>
+              <small style={{ display: 'block', marginTop: 3, fontSize: 10, color: '#718580' }}>Active workspace</small>
+            </span>
+            <Check size={15} />
+          </button>
+          <div style={{ height: 1, background: '#e8efed', margin: '8px 2px' }} />
+          <NavLink to="/team" role="menuitem" onClick={() => setWorkspaceOpen(false)} style={{
+            display: 'flex', alignItems: 'center', gap: 9, padding: 10,
+            borderRadius: 8, color: '#405b56', textDecoration: 'none', fontSize: 12,
+          }}>
+            <Users size={15} /> Manage workspace members <ChevronRight size={14} style={{ marginLeft: 'auto' }} />
+          </NavLink>
+          <p style={{ margin: '4px 10px 7px', color: '#879792', fontSize: 10, lineHeight: 1.5 }}>
+            Workspace switching will appear here when another workspace is available to your account.
+          </p>
+        </div>}
+      </div>
       <div className="nav-label">WORKSPACE</div>
       <nav>{navigation.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMobile(false)} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon size={18} />{label}</NavLink>)}</nav>
       <div className="side-bottom">
@@ -99,7 +171,7 @@ function Shell({ children, session, logout }: { children: ReactNode; session: Se
     </aside>
     {mobile && <button className="scrim" onClick={() => setMobile(false)} aria-label="Close menu" />}
     <main><header className="topbar"><button className="hamb" onClick={() => setMobile(true)} aria-label="Open menu"><Menu /></button>
-      <span>Workspace <i>/</i> <b>{navigation.find(item => item[0] === location.pathname)?.[1] || 'Overview'}</b></span>
+      <span>Workspace <i>/</i> <b>{navigation.find(item => item[0] === pathname)?.[1] || 'Overview'}</b></span>
       <div><span className="topbar-note">Agreement intelligence · Workspace</span><span className="top-avatar">{session.user.full_name.slice(0, 1).toUpperCase()}</span></div>
     </header><div className="content">{children}</div><footer>PACTELLE · Intelligence behind every agreement <span>Secure workspace</span></footer></main>
   </div>;
@@ -158,14 +230,80 @@ function Dashboard({ org }: { org: string }) {
       </div>
       <Panel className="welcome"><div><small>AGREEMENT INTELLIGENCE</small><h2>Every agreement.<br />One clear picture.</h2><p>Understand obligations, surface portfolio-level risks and turn findings into accountable action.</p><Link to="/contracts" className="btn light">Explore contracts <ChevronRight size={15} /></Link></div><div className="seal"><ShieldCheck size={42} /></div></Panel>
       <div className="two">
-        <Panel className="pad"><small>MONITORING</small><h3>Dates that matter</h3>
-          <div className="metric-row"><span>Upcoming renewals · 90 days</span><b>{data.monitoring?.upcoming_renewals_next_90_days ?? 0}</b></div>
-          <div className="metric-row"><span>Expiring contracts · 30 days</span><b>{data.monitoring?.contracts_expiring_next_30_days ?? 0}</b></div>
-        </Panel>
-        <Panel className="pad"><small>PORTFOLIO HEALTH</small><h3>Open findings by severity</h3>
-          {Object.entries(data.risks?.by_severity || {}).length ? Object.entries(data.risks.by_severity).map(([key, value]) => <div className="metric-row" key={key}><span>{label(key)}</span><b>{String(value)}</b></div>) : <p className="muted">No open findings currently returned by the API.</p>}
-        </Panel>
+  <Panel className="pad dashboard-monitor">
+    <div className="dashboard-panel-head">
+      <div>
+        <small>MONITORING</small>
+        <h3>Dates that matter</h3>
+        <p>Keep an eye on upcoming contract milestones.</p>
       </div>
+      <div className="dashboard-panel-icon">
+        <CalendarClock size={19} />
+      </div>
+    </div>
+
+    <div className="dashboard-date-list">
+      <div className="dashboard-date-item">
+        <div className="dashboard-date-icon">
+          <CalendarClock size={16} />
+        </div>
+        <div className="dashboard-date-copy">
+          <b>Upcoming renewals</b>
+          <span>Within the next 90 days</span>
+        </div>
+        <strong>{data.monitoring?.upcoming_renewals_next_90_days ?? 0}</strong>
+      </div>
+
+      <div className="dashboard-date-item">
+        <div className="dashboard-date-icon">
+          <CalendarClock size={16} />
+        </div>
+        <div className="dashboard-date-copy">
+          <b>Expiring contracts</b>
+          <span>Within the next 30 days</span>
+        </div>
+        <strong>{data.monitoring?.contracts_expiring_next_30_days ?? 0}</strong>
+      </div>
+    </div>
+  </Panel>
+
+  <Panel className="pad dashboard-health">
+    <div className="dashboard-panel-head">
+      <div>
+        <small>PORTFOLIO HEALTH</small>
+        <h3>Open findings by severity</h3>
+        <p>A view of risk across your agreements.</p>
+      </div>
+      <div className="dashboard-panel-icon">
+        <ShieldCheck size={19} />
+      </div>
+    </div>
+
+    {Object.entries(data.risks?.by_severity || {}).length > 0 ? (
+      <div className="dashboard-severity-list">
+        {Object.entries(data.risks?.by_severity || {}).map(([key, value]) => (
+          <div className="dashboard-severity-item" key={key}>
+            <span>{label(key)}</span>
+            <b>{String(value)}</b>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="dashboard-empty-state">
+        <div className="dashboard-empty-icon">
+          <ShieldCheck size={24} />
+        </div>
+        <div>
+          <b>No open findings</b>
+          <p>
+            No open findings were returned by the latest dashboard response.
+          </p>
+        </div>
+        <span className="dashboard-clear-badge">0 findings</span>
+      </div>
+    )}
+  </Panel>
+</div>
       <p className="data-footnote">Metrics reflect the latest dashboard response from your workspace.</p>
     </>}
   </>;
@@ -737,6 +875,51 @@ function sortExecutionEvents(events: ExecutionEvent[] = []) {
   });
 }
 
+type EvidenceDiagnostic = {
+  evidenceId: string;
+  issues: string[];
+};
+
+function parseVerificationDiagnostics(details: Record<string, unknown>) {
+  const reasons = Array.isArray(details.reasons)
+    ? details.reasons.filter((reason): reason is string => typeof reason === 'string')
+    : [];
+
+  const grouped = new Map<string, EvidenceDiagnostic>();
+
+  for (const reason of reasons) {
+    const match = reason.match(
+      /Evidence\s+([0-9a-f-]{36})\s+(.*)/i,
+    );
+
+    if (!match) continue;
+
+    const [, evidenceId, issue] = match;
+
+    if (!grouped.has(evidenceId)) {
+      grouped.set(evidenceId, {
+        evidenceId,
+        issues: [],
+      });
+    }
+
+    const diagnostic = grouped.get(evidenceId)!;
+
+    if (!diagnostic.issues.includes(issue)) {
+      diagnostic.issues.push(issue);
+    }
+  }
+
+  return {
+    evidence: Array.from(grouped.values()),
+    reviewRequestId:
+      typeof details.review_request_id === 'string'
+        ? details.review_request_id
+        : null,
+    rawReasons: reasons,
+  };
+}
+
 function executionTimestamp(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -752,6 +935,94 @@ function durationLabel(value?: number | null) {
   if (value < 60000) return `${(value / 1000).toFixed(1)} s`;
   return `${(value / 60000).toFixed(1)} min`;
 }
+
+function EventDetails({ details }: { details: Record<string, unknown> }) {
+  const diagnostics = parseVerificationDiagnostics(details);
+
+  const hasEvidenceDiagnostics = diagnostics.evidence.length > 0;
+
+  if (!hasEvidenceDiagnostics) {
+    return (
+      <details className="event-details">
+        <summary>Event details</summary>
+        <pre className="detail-json">
+          {JSON.stringify(details, null, 2)}
+        </pre>
+      </details>
+    );
+  }
+
+  return (
+    <details className="event-details">
+      <summary>
+        Verification diagnostics
+        <span className="diagnostic-count">
+          {diagnostics.evidence.length} evidence records
+        </span>
+      </summary>
+
+      <div className="verification-diagnostics">
+        <div className="diagnostic-summary">
+          <div>
+            <small>EVIDENCE REQUIRING REVIEW</small>
+            <strong>{diagnostics.evidence.length}</strong>
+          </div>
+
+          <div>
+            <small>ISSUES FOUND</small>
+            <strong>
+              {diagnostics.evidence.reduce(
+                (total, item) => total + item.issues.length,
+                0,
+              )}
+            </strong>
+          </div>
+        </div>
+
+        {diagnostics.reviewRequestId && (
+          <div className="diagnostic-review-id">
+            <small>REVIEW REQUEST</small>
+            <code>{diagnostics.reviewRequestId}</code>
+          </div>
+        )}
+
+        <div className="diagnostic-evidence-list">
+          {diagnostics.evidence.map((item) => (
+            <details
+              className="diagnostic-evidence-item"
+              key={item.evidenceId}
+            >
+              <summary>
+                <span className="diagnostic-warning">!</span>
+                <span className="diagnostic-evidence-label">
+                  Evidence record
+                  <code>{item.evidenceId}</code>
+                </span>
+                <span className="diagnostic-issue-count">
+                  {item.issues.length} issues
+                </span>
+              </summary>
+
+              <ul>
+                {item.issues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
+
+        <details className="diagnostic-raw">
+          <summary>Raw event payload</summary>
+          <pre className="detail-json">
+            {JSON.stringify(details, null, 2)}
+          </pre>
+        </details>
+      </div>
+    </details>
+  );
+}
+
 function Observability({ org }: { org: string }) {
   const analytics = useData<any>(() => apiCall.executionAnalytics(org), [org]);
   const executions = useData<any>(() => apiCall.executions(org), [org]);
@@ -760,6 +1031,9 @@ function Observability({ org }: { org: string }) {
   const [selected, setSelected] = useState<any | null>(null);
   const [detailBusy, setDetailBusy] = useState(false);
   const [detailError, setDetailError] = useState('');
+  const [resumeBusy, setResumeBusy] = useState(false);
+  const [resumeMessage, setResumeMessage] = useState('');
+  const [resumeError, setResumeError] = useState('');
   const reload = () => { analytics.reload(); executions.reload(); failures.reload(); };
   const rows: ExecutionRow[] = executions.data?.executions || [];
   const visibleRows = filter === 'all' ? rows : rows.filter(row => row.status === filter);
@@ -769,6 +1043,32 @@ function Observability({ org }: { org: string }) {
     catch (error) { setDetailError(message(error)); }
     finally { setDetailBusy(false); }
   };
+  const resumeSelectedExecution = async () => {
+  if (!selected?.execution_id || selected.status !== 'review_required') {
+    return;
+  }
+
+  const executionId = selected.execution_id;
+
+  setResumeBusy(true);
+  setResumeMessage('');
+  setResumeError('');
+
+  try {
+    await apiCall.resumeExecution(org, executionId);
+
+    setResumeMessage(
+      'Resume requested. The execution is continuing through verification.',
+    );
+
+    reload();
+    await openDetail(executionId);
+  } catch (error) {
+    setResumeError(message(error));
+  } finally {
+    setResumeBusy(false);
+  }
+};
   const metrics = analytics.data;
   const statusCounts = metrics?.status_counts || {};
   const maxAgentRuns = Math.max(1, ...(metrics?.agent_metrics || []).map((item: any) => item.runs));
@@ -792,7 +1092,17 @@ function Observability({ org }: { org: string }) {
         </Panel>
       </div>
       <Panel className="pad observability-table-panel"><div className="section-title"><div><small>WORKFLOW HISTORY</small><h3>Recent executions</h3><p className="muted">Select an execution to inspect its event timeline and checkpoint state.</p></div><select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All statuses</option>{['pending','running','review_required','completed','failed','cancelled','needs_ocr','superseded'].map(status => <option key={status} value={status}>{label(status)}</option>)}</select></div>
-        {executions.busy ? <Loading /> : visibleRows.length === 0 ? <Empty icon={Activity} title="No matching executions" desc="There are no workflow executions for this filter yet." /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Task</th><th>Status</th><th>Checkpoint</th><th>Created</th><th>Failure code</th><th /></tr></thead><tbody>{visibleRows.map(row => <tr key={row.execution_id}><td><b>{label(row.task_type)}</b><small className="table-sub">{row.execution_id.slice(0, 8)}…</small></td><td><span className={`status-pill status-${row.status}`}>{label(row.status)}</span></td><td>{label(row.checkpoint_agent)}</td><td>{fmt(row.created_at)}</td><td>{row.failure_code || '—'}</td><td><button className="btn secondary small" onClick={() => openDetail(row.execution_id)}>Inspect</button></td></tr>)}</tbody></table></div>}
+        {executions.busy ? <Loading /> : visibleRows.length === 0 ? <Empty icon={Activity} title="No matching executions" desc="There are no workflow executions for this filter yet." /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Task</th><th>Status</th><th>Checkpoint</th><th>Created</th><th>Failure code</th><th /></tr></thead><tbody>{visibleRows.map(row => <tr key={row.execution_id}><td><b>{label(row.task_type)}</b><small className="table-sub">{row.execution_id.slice(0, 8)}…</small></td><td>
+  <span className={`status-pill status-${row.status}`}>
+    {label(row.status)}
+  </span>
+
+  {row.resume_count > 0 && (
+    <small className="table-sub">
+      Resumed · {row.resume_count}
+    </small>
+  )}
+</td><td>{label(row.checkpoint_agent)}</td><td>{fmt(row.created_at)}</td><td>{row.failure_code || '—'}</td><td><button className="btn secondary small" onClick={() => openDetail(row.execution_id)}>Inspect</button></td></tr>)}</tbody></table></div>}
       </Panel>
       <Panel className="pad observability-table-panel"><div className="section-title"><div><small>FAILURE INTELLIGENCE</small><h3>Recorded failures</h3><p className="muted">Failures are classified for investigation. Automatic retries remain disabled to avoid repeating non-idempotent side effects.</p></div></div>
         {!failures.data?.failures?.length ? <Empty icon={ShieldCheck} title="No recorded failures" desc="When an agent execution fails, its classified failure and manual recovery guidance will appear here." /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Task</th><th>Failed agent</th><th>Category</th><th>Recommendation</th><th>Failed at</th></tr></thead><tbody>{failures.data.failures.map((failure: any) => <tr key={failure.execution_id}><td>{label(failure.task_type)}<small className="table-sub">{failure.execution_id.slice(0, 8)}…</small></td><td>{label(failure.failed_agent)}</td><td><span className="status-pill status-failed">{label(failure.failure_category)}</span></td><td>{label(failure.retry_recommendation)}</td><td>{fmt(failure.failed_at)}</td></tr>)}</tbody></table></div>}
@@ -800,9 +1110,63 @@ function Observability({ org }: { org: string }) {
       <div className="observability-footnote"><ShieldCheck size={15} /> Retry policy: manual review only until agent side effects are proven idempotent. This dashboard is read-only.</div>
     </>}
     {(detailBusy || detailError || selected) && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setSelected(null); setDetailError(''); } }}><section className="modal wide" role="dialog" aria-modal="true" aria-label="Execution details"><div className="modal-head"><div><small>EXECUTION TRACE</small><h2>Execution details</h2><p>Inspect the durable workflow record and append-only agent events.</p></div><button className="icon-button" onClick={() => { setSelected(null); setDetailError(''); }} aria-label="Close"><X /></button></div>
-      {detailBusy ? <Loading /> : detailError ? <Notice tone="error">{detailError}</Notice> : selected && <><div className="execution-detail-grid"><div><small>STATUS</small><b>{label(selected.status)}</b></div><div><small>TASK TYPE</small><b>{label(selected.task_type)}</b></div><div><small>CHECKPOINT</small><b>{label(selected.checkpoint_agent)}</b></div><div><small>RESUME COUNT</small><b>{selected.resume_count ?? 0}</b></div></div><p className="execution-id">{selected.execution_id}</p><h3 className="timeline-title">Execution timeline · {selected.event_count} events</h3>
-      {!selected.events?.length ? <p className="muted">No events recorded for this execution.</p> : <div className="execution-timeline">{sortExecutionEvents(selected.events as ExecutionEvent[]).map((event: ExecutionEvent) => <article key={event.event_id}><span className="timeline-dot" /><div><div className="timeline-meta"><b>{label(event.event_type)}</b><small>{executionTimestamp(event.occurred_at)}</small></div><p>{event.message}</p>{event.agent_name && <small>Agent: {label(event.agent_name)}{event.status ? ` · ${label(event.status)}` : ''}</small>}{Object.keys(event.details || {}).length > 0 && <details><summary>Event details</summary><pre className="detail-json">{JSON.stringify(event.details, null, 2)}</pre></details>}</div></article>)}</div>}</>}
-    </section></div>}
+      {detailBusy ? <Loading /> : detailError ? <Notice tone="error">{detailError}</Notice> : selected && <><div className="execution-detail-grid"><div><small>STATUS</small><b>{label(selected.status)}</b></div>{selected.status === 'review_required' && (
+  <div className="resume-execution-panel">
+    <div>
+      <b>Execution paused for human review</b>
+      <p className="muted">
+        The review decision has been recorded. Resume to continue
+        the workflow and re-verify the evidence.
+      </p>
+    </div>
+
+    <button
+      className="btn primary"
+      onClick={() => void resumeSelectedExecution()}
+      disabled={resumeBusy}
+    >
+      {resumeBusy ? 'Resuming…' : 'Resume execution'}
+    </button>
+  </div>
+)}
+
+{resumeMessage && <Notice tone="success">{resumeMessage}</Notice>}
+{resumeError && <Notice tone="error">{resumeError}</Notice>}<div><small>TASK TYPE</small><b>{label(selected.task_type)}</b></div><div><small>CHECKPOINT</small><b>{label(selected.checkpoint_agent)}</b></div><div><small>RESUME COUNT</small><b>{selected.resume_count ?? 0}</b></div></div><p className="execution-id">{selected.execution_id}</p><h3 className="timeline-title">
+  Execution timeline · {selected.event_count} events
+</h3>
+
+{!selected.events?.length ? (
+  <p className="muted">No events recorded for this execution.</p>
+) : (
+  <div className="execution-timeline">
+    {sortExecutionEvents(
+      selected.events as ExecutionEvent[]
+    ).map((event: ExecutionEvent) => (
+      <article key={event.event_id}>
+        <span className="timeline-dot" />
+
+        <div>
+          <div className="timeline-meta">
+            <b>{label(event.event_type)}</b>
+            <small>{executionTimestamp(event.occurred_at)}</small>
+          </div>
+
+          <p>{event.message}</p>
+
+          {event.agent_name && (
+            <small>
+              Agent: {label(event.agent_name)}
+              {event.status ? ` · ${label(event.status)}` : ''}
+            </small>
+          )}
+
+          <EventDetails details={event.details || {}} />
+        </div>
+      </article>
+    ))}
+  </div>
+)}</>}
+</section></div>}
   </>;
 }
 
@@ -829,3 +1193,5 @@ export default function App() {
     </Routes></Shell> : null}</Protected>} />
   </Routes>;
 }
+
+

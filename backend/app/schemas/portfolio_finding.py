@@ -134,6 +134,12 @@ class PortfolioAnalysisResponse(BaseModel):
     summary: PortfolioAnalysisSummary
 
     findings: list[PortfolioFindingResponse]
+
+    # Individual obligation context, including optional LLM analysis.
+    obligation_contexts: list[dict[str, Any]] = Field(
+        default_factory=list
+    )
+
     human_review_queue: list[dict[str, Any]]
 
 

@@ -442,6 +442,7 @@ class Supervisor:
                             if isinstance(record, dict)
                             and record.get("evidence_id")
                         }
+                        
 
                         # Create immutable review snapshot with diagnostics.
                         review = create_review_request(

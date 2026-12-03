@@ -82,6 +82,12 @@ def run_organization_portfolio_analysis(
 
             "intelligence": intelligence_result["summary"],
 
+            # Individual obligation context, including llm_context
+            # when available for verified evidence.
+            "obligation_contexts": intelligence_result[
+                "obligation_contexts"
+            ],
+
             "generation": generation_result["summary"],
 
             "persistence": {
@@ -97,9 +103,13 @@ def run_organization_portfolio_analysis(
                 "total_findings": snapshot.total_findings,
             },
 
-            "created_findings": persistence_result["created_findings"],
+            "created_findings": persistence_result[
+                "created_findings"
+            ],
 
-            "existing_findings": persistence_result["existing_findings"],
+            "existing_findings": persistence_result[
+                "existing_findings"
+            ],
 
             "human_review_queue": intelligence_result[
                 "human_review_queue"
@@ -111,4 +121,5 @@ def run_organization_portfolio_analysis(
     except Exception:
         if commit:
             db.rollback()
+
         raise

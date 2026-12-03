@@ -1,0 +1,136 @@
+/* PACTELLE login brand and reference-inspired auth design */
+.auth-left {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 82% 14%, rgba(139, 190, 170, .14), transparent 42%),
+    linear-gradient(148deg, #203c40 0%, #25494a 56%, #245b53 100%);
+}
+
+.auth-left::before {
+  content: "";
+  position: absolute;
+  inset: -12% 0 0 -8%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 14% 20%, transparent 0 145px, rgba(151, 205, 185, .10) 146px 147px, transparent 148px 185px, rgba(151, 205, 185, .06) 186px 187px, transparent 188px),
+    linear-gradient(110deg, rgba(255,255,255,.025), transparent 54%, rgba(5,35,34,.05));
+}
+
+/* Use the same original PACTELLE logo asset as the application sidebar.
+   The light brand plate keeps the navy wordmark readable on the teal hero. */
+.auth-brand-lockup {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: min(100%, 700px);
+  box-sizing: border-box;
+  padding: 14px 18px;
+  margin: 0;
+  flex: 0 0 auto;
+  background: #fff;
+  border: 1px solid rgba(224, 235, 230, .95);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(5, 31, 31, .08);
+}
+
+.auth-brand-lockup img {
+  display: block;
+  width: 100%;
+  max-width: 660px;
+  height: auto;
+  object-fit: contain;
+  object-position: left center;
+}
+.auth-left > .hero-copy,
+.auth-left > .copyright {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-left > .hero-copy {
+  max-width: 610px;
+}
+
+.auth-right {
+  background: linear-gradient(135deg, #f5f9f7 0%, #edf4f1 100%);
+}
+
+.auth-form {
+  width: min(460px, 100%);
+  gap: 17px;
+  padding: clamp(28px, 3vw, 42px);
+  background: #fff;
+  border: 1px solid #e1ebe6;
+  border-radius: 18px;
+  box-shadow: 0 18px 55px rgba(28, 66, 58, .09);
+}
+
+.auth-form .eyebrow {
+  color: #397d70;
+  font-size: 10px;
+  letter-spacing: .15em;
+}
+
+.auth-form h2 {
+  font-size: clamp(27px, 2.25vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.auth-form > p {
+  margin-top: -4px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #647777;
+}
+
+.auth-form label {
+  gap: 8px;
+  font-size: 12px;
+  color: #40595a;
+}
+
+.auth-form input {
+  height: 49px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.auth-form button[type="submit"] {
+  min-height: 50px;
+  margin-top: 3px;
+  border-radius: 9px;
+  font-size: 13px;
+  box-shadow: 0 5px 14px rgba(44, 117, 109, .16);
+}
+
+.auth-form .switch {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #667979;
+}
+
+.auth-form .switch a {
+  font-weight: 750;
+}
+
+@media (max-width: 1100px) {
+  .auth-brand-lockup { width: min(100%, 620px); padding: 12px 16px; }
+  .auth-brand-lockup img { max-width: 588px; }
+  .auth-form { padding: 30px; }
+}
+
+@media (max-width: 720px) {
+  .auth-brand-lockup { width: min(100%, 420px); padding: 10px 12px; }
+  .auth-brand-lockup img { max-width: 396px; }
+  .auth-left > .hero-copy { margin-top: 30px; }
+  .auth-right { padding: 28px 20px 40px; }
+  .auth-form { width: min(460px, 100%); padding: 28px 24px; gap: 15px; }
+  .auth-form h2 { font-size: clamp(26px, 7vw, 31px); }
+}
