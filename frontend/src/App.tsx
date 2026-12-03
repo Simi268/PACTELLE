@@ -54,7 +54,7 @@ function Auth({ mode, save }: { mode: 'login' | 'register'; save: (value: Sessio
   };
   return <div className="auth">
     <section className="auth-left">
-      <div className="brand inverse"><b className="mark">P</b><span>PACTELLE<small>AGREEMENT INTELLIGENCE</small></span></div>
+      <div className="brand inverse"><img className="brand-logo auth-brand-logo" src="/pactelle-logo.png" alt="PACTELLE — Intelligence Behind Every Agreement" /></div>
       <div className="hero-copy"><small>INTELLIGENCE BEHIND EVERY AGREEMENT</small><h1>Know what<br />you’ve agreed to.</h1>
         <p>Bring contracts, obligations and portfolio risks into one clear, accountable workspace.</p>
         <div className="proof"><span><ShieldCheck /> Evidence-led insights</span><span><Check /> Human-governed actions</span></div>
@@ -118,7 +118,7 @@ function Shell({ children, session, logout }: { children: ReactNode; session: Se
 
   return <div className="shell">
     <aside className={`sidebar ${mobile ? 'open' : ''}`}>
-      <div className="brand"><b className="mark">P</b><span>PACTELLE<small>AGREEMENT INTELLIGENCE</small></span><button className="close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div>
+      <div className="brand"><img className="brand-logo sidebar-brand-logo" src="/pactelle-logo.png" alt="PACTELLE — Intelligence Behind Every Agreement" /><button className="close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div>
       <div className="workspace-selector" ref={workspaceRef} style={{ position: 'relative', width: '100%' }}>
         <button type="button" className="workspace workspace-trigger" aria-haspopup="menu" aria-expanded={workspaceOpen}
           aria-label={`Signed in as ${session.user.full_name || session.user.email}, organisation ${session.organization.name}. Open workspace menu`}

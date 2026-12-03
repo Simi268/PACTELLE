@@ -1369,3 +1369,20 @@ tbody tr:hover {
     font-size: clamp(26px, 7vw, 31px);
   }
 }
+/* Fix PACTELLE logo sizing */
+.auth-left img[src*="pactelle-logo.png"] {
+  display: block;
+  width: min(100%, 460px) !important;
+  max-width: 460px !important;
+  height: auto !important;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.shell img[src*="pactelle-logo.png"] {
+  display: block;
+  width: min(100%, 700px) !important;
+  max-width: 700px !important;
+  height: auto !important;
+  object-fit: contain;
+}
