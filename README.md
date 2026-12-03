@@ -50,19 +50,19 @@ PACTELLE differentiates **contractual variation**, **potential conflict**, and *
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│                  PACTELLE Workspace                         │
-│              React · TypeScript · Vite                     │
+│                  PACTELLE Workspace                          │
+│              React · TypeScript · Vite                       │
 └──────────────────────────────┬───────────────────────────────┘
                                │ REST API
                                ▼
 ┌──────────────────────────────────────────────────────────────┐
-│                  FastAPI Application                        │
-│       Authentication · Organization access · API v1        │
+│                  FastAPI Application                         │
+│       Authentication · Organization access · API v1          │
 ├──────────────────────────────────────────────────────────────┤
-│ Contract & Document Services · Evidence & Clauses           │
-│ Obligation Normalization · Portfolio Comparison             │
-│ Risk Investigation · Agent Orchestration                    │
-│ Review & Action Workflows                                   │
+│ Contract & Document Services · Evidence & Clauses            │
+│ Obligation Normalization · Portfolio Comparison              │
+│ Risk Investigation · Agent Orchestration                     │
+│ Review & Action Workflows                                    │
 │                                                              │
 │  ┌──────────────────────────────────────────────────────┐    │
 │  │ MCP Server (/mcp)                                    │    │
@@ -76,12 +76,12 @@ PACTELLE differentiates **contractual variation**, **potential conflict**, and *
                   ┌────────────┴────────────┐
                   │                         │
                   ▼                         ▼
-┌──────────────────────────┐  ┌──────────────────────────────┐
+┌─────────────────────────┐  ┌──────────────────────────────┐
 │       PostgreSQL        │  │       Groq API / LLM         │
 │ Contracts, evidence,    │  │ Configurable LLM-assisted    │
 │ obligations, findings,  │  │ intelligence workflows       │
 │ and workflow records    │  └──────────────────────────────┘
-└──────────────────────────┘
+└─────────────────────────┘
 
 Docker supports containerized development and deployment
 of the application services.
