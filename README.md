@@ -307,6 +307,4 @@ PACTELLE is an actively developed contract intelligence platform. The system com
 
 PACTELLE does not provide legal advice and does not replace qualified legal counsel. AI-generated analysis may be incomplete, inaccurate, or dependent on document quality and available context. Verify source clauses and relevant commercial facts before acting on any finding.
 
-## License
 
-No license has been specified in this repository. Add a license file before distributing the project as open source.
