@@ -56,6 +56,9 @@ export const apiCall = {
   updateContract: (contractId: string, payload: object) =>
     api.patch(`/contracts/${contractId}`, payload).then((response) => response.data),
 
+  deleteContract: (contractId: string) =>
+    api.delete(`/contracts/${contractId}`).then((response) => response.data),
+
   upload: (contractId: string, file: File) => {
     const form = new FormData();
     form.append('file', file);

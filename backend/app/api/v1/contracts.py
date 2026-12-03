@@ -1,4 +1,6 @@
 from uuid import UUID
+from pathlib import Path
+import logging
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -6,12 +8,14 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import (
     require_organization_role,
-    get_authorized_contract
+    get_authorized_contract,
+    require_contract_role,
 )
 
 from app.models.contract import Contract
 from app.models.document import ContractDocument
 from app.models.membership import OrganizationMembership
+from app.services.document_storage import UPLOAD_DIR
 
 from app.schemas.contract import ContractResponse
 from app.schemas.document import DocumentResponse
@@ -25,6 +29,8 @@ from app.schemas.contract import (
     ContractUpdateRequest
 )
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/contracts",
@@ -173,3 +179,58 @@ def update_contract(
     db.refresh(contract)
 
     return contract
+
+@router.delete(
+    "/{contract_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_contract(
+    contract: Contract = Depends(
+        require_contract_role("owner", "admin")
+    ),
+    db: Session = Depends(get_db)
+):
+    """Delete a contract and its database-cascaded records.
+
+    Only organization owners and admins may delete contracts. Uploaded source
+    files are removed after the database transaction succeeds.
+    """
+    documents = (
+        db.query(ContractDocument)
+        .filter(ContractDocument.contract_id == contract.id)
+        .all()
+    )
+
+    upload_root = Path(UPLOAD_DIR).resolve()
+    file_paths: list[Path] = []
+    for document in documents:
+        file_path = Path(document.storage_path).resolve()
+        if file_path != upload_root and file_path.is_relative_to(upload_root):
+            file_paths.append(file_path)
+        else:
+            logger.warning(
+                "Skipping unsafe document path while deleting contract %s",
+                contract.id
+            )
+
+    try:
+        db.delete(contract)
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Contract deletion failed for contract %s", contract.id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Contract deletion failed."
+        )
+
+    for file_path in file_paths:
+        try:
+            file_path.unlink(missing_ok=True)
+        except OSError:
+            logger.exception(
+                "Could not remove uploaded file while deleting contract %s",
+                contract.id
+            )
+
+    return None
