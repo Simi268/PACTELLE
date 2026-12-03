@@ -20,18 +20,23 @@ from app.api.v1.reviews import router as reviews_router
 from app.api.v1.executions import router as executions_router
 from app.mcp.server import router as mcp_router
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+
 app = FastAPI(
     title="PACTELLE API",
     description="Intelligent Contract and Policy Intelligence Platform",
     version="0.1.0",
 )
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in settings.FRONTEND_ORIGINS.split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

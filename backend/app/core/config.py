@@ -17,6 +17,10 @@ class Settings(BaseSettings):
         env_file=".env",
         extra="ignore"
     )
+    FRONTEND_ORIGINS: str = (
+    "http://localhost:5173,"
+    "http://127.0.0.1:5173"
+    )
 
 
 settings = Settings()
