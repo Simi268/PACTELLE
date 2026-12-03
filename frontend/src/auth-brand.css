@@ -42,20 +42,21 @@
 }
 
 /* PACTELLE logo — responsive sizing */
-.auth-left .brand.inverse {
+.auth-left > .brand.inverse {
   position: relative;
   z-index: 2;
 
   display: flex;
   align-items: center;
+  justify-content: flex-start;
 
-  width: min(100%, 640px);
-  max-width: 640px;
-  flex: 0 1 640px;
+  width: min(680px, calc(100% - 48px));
+  max-width: 680px;
+  flex: 0 1 680px;
 
   box-sizing: border-box;
-  padding: 0;
   margin: 0;
+  padding: 0;
 
   background: transparent;
   border: 0;
@@ -63,12 +64,11 @@
   box-shadow: none;
 }
 
-.auth-left .brand.inverse .brand-logo,
-.auth-left .brand.inverse img.auth-brand-logo {
+.auth-left > .brand.inverse > img.brand-logo {
   display: block;
 
   width: 100%;
-  max-width: 640px;
+  max-width: 680px;
   height: auto;
 
   object-fit: contain;
@@ -100,6 +100,7 @@
   width: min(460px, 100%);
   gap: 17px;
   padding: clamp(28px, 3vw, 42px);
+
   background: #fff;
   border: 1px solid #e1ebe6;
   border-radius: 18px;
@@ -157,16 +158,15 @@
   font-weight: 750;
 }
 
-/* Medium screens */
+/* Tablet screens */
 @media (max-width: 1100px) {
-  .auth-left .auth-brand-lockup {
-    width: min(100%, 560px);
+  .auth-left > .brand.inverse {
+    width: min(560px, calc(100% - 40px));
     max-width: 560px;
     flex-basis: 560px;
   }
 
-  .auth-left .auth-brand-lockup img,
-  .auth-left img.auth-brand-logo {
+  .auth-left > .brand.inverse > img.brand-logo {
     max-width: 560px;
   }
 
@@ -177,14 +177,13 @@
 
 /* Mobile screens */
 @media (max-width: 720px) {
-  .auth-left .auth-brand-lockup {
-    width: min(100%, 420px);
+  .auth-left > .brand.inverse {
+    width: min(420px, 100%);
     max-width: 420px;
     flex-basis: 420px;
   }
 
-  .auth-left .auth-brand-lockup img,
-  .auth-left img.auth-brand-logo {
+  .auth-left > .brand.inverse > img.brand-logo {
     max-width: 420px;
   }
 
@@ -204,157 +203,5 @@
 
   .auth-form h2 {
     font-size: clamp(26px, 7vw, 31px);
-  }
-}
-/* PACTELLE AUTH LOGO — ACTUAL HTML CLASS FIX */
-
-.auth-left .brand.inverse {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-
-  width: 100% !important;
-  max-width: 560px !important;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-.auth-left .brand.inverse .brand-logo,
-.auth-left .brand.inverse img.auth-brand-logo {
-  display: block !important;
-
-  width: 560px !important;
-  max-width: 100% !important;
-
-  height: auto !important;
-  object-fit: contain !important;
-  object-position: left center !important;
-}
-
-/* Smaller screens */
-@media (max-width: 720px) {
-  .auth-left .brand.inverse {
-    max-width: 100% !important;
-  }
-
-  .auth-left .brand.inverse .brand-logo,
-  .auth-left .brand.inverse img.auth-brand-logo {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-}
-/* FIX: Target the actual logo wrapper in the login page */
-.auth-left > .brand.inverse {
-  display: flex !important;
-  align-items: center !important;
-
-  width: min(640px, calc(100% - 48px)) !important;
-  max-width: 640px !important;
-
-  margin: 0 !important;
-  padding: 0 !important;
-
-  flex: 0 0 auto !important;
-
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-/* Enlarge the actual logo image */
-.auth-left > .brand.inverse > img.brand-logo {
-  display: block !important;
-
-  width: 100% !important;
-  max-width: 640px !important;
-  height: auto !important;
-
-  object-fit: contain !important;
-  object-position: left center !important;
-}
-
-/* Responsive sizing */
-@media (max-width: 1100px) {
-  .auth-left > .brand.inverse {
-    width: min(560px, calc(100% - 40px)) !important;
-    max-width: 560px !important;
-  }
-
-  .auth-left > .brand.inverse > img.brand-logo {
-    max-width: 560px !important;
-  }
-}
-
-@media (max-width: 720px) {
-  .auth-left > .brand.inverse {
-    width: min(420px, 100%) !important;
-    max-width: 420px !important;
-  }
-
-  .auth-left > .brand.inverse > img.brand-logo {
-    max-width: 420px !important;
-  }
-}
-/* PACTELLE logo — target the actual rendered HTML */
-.auth-left .brand.inverse {
-  display: flex !important;
-  align-items: center !important;
-
-  width: min(640px, 100%) !important;
-  max-width: 640px !important;
-  flex: 0 1 640px !important;
-
-  padding: 0 !important;
-  margin: 0 !important;
-
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-.auth-left .brand.inverse img.brand-logo,
-.auth-left .brand.inverse img.auth-brand-logo {
-  display: block !important;
-
-  width: 100% !important;
-  max-width: 640px !important;
-  height: auto !important;
-
-  object-fit: contain !important;
-  object-position: left center !important;
-}
-
-/* Tablet */
-@media (max-width: 1100px) {
-  .auth-left .brand.inverse {
-    width: min(560px, 100%) !important;
-    max-width: 560px !important;
-    flex-basis: 560px !important;
-  }
-
-  .auth-left .brand.inverse img.brand-logo,
-  .auth-left .brand.inverse img.auth-brand-logo {
-    max-width: 560px !important;
-  }
-}
-
-/* Mobile */
-@media (max-width: 720px) {
-  .auth-left .brand.inverse {
-    width: min(420px, 100%) !important;
-    max-width: 420px !important;
-    flex-basis: 420px !important;
-  }
-
-  .auth-left .brand.inverse img.brand-logo,
-  .auth-left .brand.inverse img.auth-brand-logo {
-    max-width: 420px !important;
   }
 }
