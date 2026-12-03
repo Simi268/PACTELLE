@@ -387,6 +387,7 @@ def analyze_portfolio(
                 "snapshot": result.get("snapshot", {}),
             },
             "findings": findings,
+            "obligation_contexts": result["obligation_contexts"],
             "human_review_queue": result["human_review_queue"],
         }
 

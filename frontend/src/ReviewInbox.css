@@ -669,3 +669,49 @@
 .ri-evidence-card blockquote {
   overflow-wrap: anywhere;
 }
+/* Review Inbox — layout alignment fix */
+
+.ri-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.ri-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(260px, 0.85fr)
+    minmax(0, 1.15fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.ri-layout > *,
+.ri-queue,
+.ri-detail {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ri-detail {
+  overflow-x: clip;
+}
+
+@media (max-width: 1050px) {
+  .ri-layout {
+    grid-template-columns:
+      minmax(0, 0.8fr)
+      minmax(0, 1.2fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .ri-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

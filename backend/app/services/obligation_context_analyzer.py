@@ -1,6 +1,6 @@
 import re
 from typing import Any
-
+from app.services.groq_client import analyze_obligation_with_llm
 
 PARTY_PATTERN = (
     r"(?:customer|client|vendor|supplier|provider|"
@@ -158,7 +158,9 @@ def analyze_obligation_context(
     """
     Extract contextual information from a normalized obligation.
 
-    This is heuristic analysis, not legal interpretation.
+    Deterministic analysis remains the primary result.
+    LLM interpretation is attached separately and cannot
+    override verification status or source provenance.
     """
 
     text = _extract_text(obligation)
@@ -172,7 +174,7 @@ def analyze_obligation_context(
         party.get("responsible_party"),
     )
 
-    return {
+    result = {
         "evidence_id": obligation.get("evidence_id"),
         "contract_id": obligation.get("contract_id"),
         "obligation_type": obligation.get("obligation_type"),
@@ -188,6 +190,21 @@ def analyze_obligation_context(
             else "partial_or_ambiguous"
         ),
     }
+
+    # Do not send rejected or unverified evidence to the LLM.
+    verification_status = obligation.get(
+        "verification_status"
+    )
+
+    if verification_status == "verified":
+        llm_result = analyze_obligation_with_llm(
+            obligation
+        )
+
+        if llm_result is not None:
+            result["llm_context"] = llm_result
+
+    return result
 
 
 def compare_obligation_contexts(

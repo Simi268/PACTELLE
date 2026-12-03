@@ -1,0 +1,21 @@
+[33m4f23653[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m)[m Integrate agent recommendations with portfolio action persistence
+ backend.zip                                        | Bin [31m56839527[m -> [32m0[m bytes
+ backend/app/api/v1/document_processing.py          |   4 [32m+[m
+ backend/app/api/v1/intelligence.py                 |  33 [32m+++[m[31m----[m
+ backend/app/api/v1/portfolio_actions.py            |  37 [32m+++++++[m[31m-[m
+ backend/app/api/v1/portfolio_intelligence.py       |  12 [32m+++[m
+ .../orchestration/document_processing_runner.py    |  14 [32m++[m[31m-[m
+ .../orchestration/obligation_analysis_runner.py    |  96 [32m+++++++++[m[31m-----------[m
+ .../app/orchestration/persisted_agent_workflows.py |  89 [32m++++++++++++++++++[m
+ backend/app/schemas/portfolio_action.py            |   2 [32m+[m
+ backend/app/schemas/portfolio_finding.py           |   2 [32m+[m
+ backend/app/schemas/risk_investigation.py          |   2 [32m+[m
+ .../app/services/agent_execution_observability.py  |  18 [32m+++[m[31m-[m
+ backend/app/services/portfolio_action_service.py   |  70 [32m++++++++++++++[m[31m-[m
+ ..._document_processing_persisted_observability.py |  72 [32m+++++++++++++++[m
+ backend/tests/test_execution_event_ordering.py     |  48 [32m++++++++++[m
+ backend/tests/test_processing_attempt_fencing.py   |   1 [32m+[m
+ frontend/src/App.tsx                               |  99 [32m++++++++++++++++++++[m[31m-[m
+ frontend/src/api.ts                                |  16 [32m++++[m
+ frontend/src/styles.css                            |   5 [32m+[m[31m-[m
+ 19 files changed, 540 insertions(+), 80 deletions(-)
