@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useNavigate, useLocation } from
 import {
   Activity, AlertTriangle, BookOpenCheck, CalendarClock, Check, ChevronDown,
   ChevronRight, CircleAlert, ClipboardCheck, FileText, Gauge, LogOut, Menu, Plus,
-  RefreshCw, ShieldCheck, Sparkles, Users, X, Pencil, UserPlus, Search, Clock3,
+  RefreshCw, ShieldCheck, Sparkles, Users, X, Pencil, UserPlus, Search, Clock3, Trash2,
 } from 'lucide-react';
 import { apiCall, message } from './api';
 import ReviewInbox from './ReviewInbox';
@@ -321,6 +321,7 @@ function Contracts({ org }: { org: string }) {
   const [notice, setNotice] = useState('');
   const [noticeTone, setNoticeTone] = useState<'success' | 'error'>('success');
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [selected, setSelected] = useState<any | null>(null);
   const [docs, setDocs] = useState<any[]>([]);
   const [file, setFile] = useState<File | null>(null);
@@ -345,6 +346,27 @@ function Contracts({ org }: { org: string }) {
       setCreateOpen(false); clearForm(); reload();
     } catch (err) { setNotice(message(err)); setNoticeTone('error'); }
     finally { setSaving(false); }
+  };
+  const deleteContract = async (contract: any) => {
+    const confirmed = window.confirm(
+      `Delete "${contract.title}"? This permanently removes the contract and its attached documents. This action cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    setDeleting(contract.id);
+    setNotice('');
+    try {
+      await apiCall.deleteContract(contract.id);
+      setNoticeTone('success');
+      setNotice('Contract deleted.');
+      if (selected?.id === contract.id) setSelected(null);
+      reload();
+    } catch (err) {
+      setNoticeTone('error');
+      setNotice(message(err));
+    } finally {
+      setDeleting(null);
+    }
   };
   const openDocuments = async (contract: any) => {
     setSelected(contract); setDocs([]); setDocError(''); setFile(null);
@@ -396,7 +418,7 @@ function Contracts({ org }: { org: string }) {
     {busy ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.length
       ? <Empty icon={FileText} title="Your contract register is empty" desc="Create your first contract record, then upload its source document." action={<button className="btn primary" onClick={openCreate}>Create first contract</button>} />
       : <Panel><div className="table-wrap"><table><thead><tr><th>Contract</th><th>Type</th><th>Status</th><th>Effective</th><th>Expiration</th><th>Manage</th></tr></thead><tbody>
-        {data.map(contract => <tr key={contract.id}><td><b>{contract.title}</b><small>{contract.id.slice(0, 8)}</small></td><td>{contract.contract_type || '—'}</td><td><span className={`pill ${contract.status}`}>{label(contract.status)}</span></td><td>{fmt(contract.effective_date)}</td><td>{fmt(contract.expiration_date)}</td><td><div className="table-actions"><button className="btn secondary small" onClick={() => openEdit(contract)}><Pencil size={13} /> Edit</button><button className="btn secondary small" onClick={() => void openDocuments(contract)}><FileText size={13} /> Documents</button></div></td></tr>)}
+        {data.map(contract => <tr key={contract.id}><td><b>{contract.title}</b><small>{contract.id.slice(0, 8)}</small></td><td>{contract.contract_type || '—'}</td><td><span className={`pill ${contract.status}`}>{label(contract.status)}</span></td><td>{fmt(contract.effective_date)}</td><td>{fmt(contract.expiration_date)}</td><td><div className="table-actions"><button className="btn secondary small" onClick={() => openEdit(contract)}><Pencil size={13} /> Edit</button><button className="btn secondary small" onClick={() => void openDocuments(contract)}><FileText size={13} /> Documents</button><button className="btn secondary small" disabled={deleting === contract.id} onClick={() => void deleteContract(contract)} title="Delete contract"><Trash2 size={13} /> {deleting === contract.id ? 'Deleting…' : 'Delete'}</button></div></td></tr>)}
       </tbody></table></div></Panel>}
     {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><section className="modal wide" onClick={e => e.stopPropagation()}>
       <div className="modal-head"><div><small>DOCUMENT MANAGEMENT</small><h2>{selected.title}</h2><p>Upload source files and process them for evidence extraction.</p></div><button className="icon-button" onClick={() => setSelected(null)}><X /></button></div>
