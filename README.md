@@ -31,39 +31,42 @@ PACTELLE differentiates **contractual variation**, **potential conflict**, and *
 ## Architecture
 
 ```text
-┌───────────────────────────────────────────────────────────┐
-│                    PACTELLE Workspace                     │
-│              React · TypeScript · Vite                    │
-└────────────────────────────┬──────────────────────────────┘
-                             │ REST API
-                             ▼
-┌───────────────────────────────────────────────────────────┐
-│                    FastAPI Application                    │
-│ Authentication · Organization access · API v1             │
-├───────────────────────────────────────────────────────────┤
-│ Contract & Document Services                              │
-│ Evidence · Clauses · Obligation Normalization             │
-│ Portfolio Comparison · Risk Investigation                 │
-│ Agent Orchestration · Review & Action Workflows           │
-└──────────────┬─────────────────────────┬──────────────────┘
-               │                         │
-               ▼                         ▼
-┌───────────────────────    ───────────────────────────────┐
-│     PostgreSQL        │   │       Groq API / LLM         │
-│ Contracts, evidence,  │   │ Configurable LLM-assisted    │
-│ obligations, findings │   │ intelligence workflows       │
-│ and workflow records  │   └──────────────────────────────┘
-└───────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│                  PACTELLE Workspace                          │
+│              React · TypeScript · Vite                       │
+└──────────────────────────────┬───────────────────────────────┘
+                               │ REST API
+                               ▼
+┌──────────────────────────────────────────────────────────────┐
+│                  FastAPI Application                         │
+│       Authentication · Organization access · API v1          │
+├──────────────────────────────────────────────────────────────┤
+│ Contract & Document Services · Evidence & Clauses            │
+│ Obligation Normalization · Portfolio Comparison              │
+│ Risk Investigation · Agent Orchestration                     │
+│ Review & Action Workflows                                    │
+│                                                              │
+│  ┌──────────────────────────────────────────────────────┐    │
+│  │ MCP Server (/mcp)                                    │    │
+│  │ Authenticated, organization-scoped tools             │    │
+│  └───────────────────────────┬──────────────────────────┘    │
+└──────────────────────────────┼───────────────────────────────┘
+                               │ MCP / Streamable HTTP
+                               ▼
+                     MCP-compatible clients
 
-              ┌──────────────────────────────┐
-              │ MCP Server                   │
-              │ Authenticated, selected      │
-              │ contract-intelligence tools  │
-              └──────────────┬───────────────┘
-                             │
-                    MCP-compatible clients
+                  ┌────────────┴────────────┐
+                  │                         │
+                  ▼                         ▼
+┌─────────────────────────┐  ┌──────────────────────────────┐
+│       PostgreSQL        │  │       Groq API / LLM         │
+│ Contracts, evidence,    │  │ Configurable LLM-assisted    │
+│ obligations, findings,  │  │ intelligence workflows       │
+│ and workflow records    │  └──────────────────────────────┘
+└─────────────────────────┘
 
-       Docker supports containerized development/deployment
+Docker supports containerized development and deployment
+of the application services.
 ```
 
 ## Technology stack
