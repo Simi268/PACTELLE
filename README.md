@@ -10,6 +10,24 @@ PACTELLE is designed around a core principle:
 
 ---
 
+---
+
+## Product screenshots
+
+The screenshots below show the PACTELLE workspace and selected intelligence views. They use a sample workspace and illustrate the interface, not legal conclusions.
+
+| Workspace overview | Portfolio intelligence |
+|---|---|
+| ![PACTELLE dashboard](docs/screenshots/dashboard.png) | ![PACTELLE portfolio intelligence](docs/screenshots/portfolio-intelligence.png) |
+
+### Agent observability
+
+Inspect workflow execution status, agent-level activity, and execution history.
+
+![PACTELLE agent observability](docs/screenshots/agent-observability.png)
+
+---
+
 ## Platform overview
 
 PACTELLE brings contract operations and intelligence into one organization-based workspace.
